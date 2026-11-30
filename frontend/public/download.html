@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xo‘ja Market — ilovani yuklab olish</title>
+<meta name="description" content="Xo‘ja Market mobil ilovasini Android telefoningizga yuklab oling.">
+<meta property="og:title" content="Xo‘ja Market ilovasi">
+<meta property="og:description" content="Do'kondan buyurtma bering, uyingizga yetkazib beramiz.">
+<meta property="og:image" content="/xojamarket-icon.png">
+<link rel="icon" href="/xojamarket-icon.png">
+<style>
+  :root { --bg:#f6f6f7; --card:#fff; --fg:#1b1c1f; --muted:#5d6168; --line:#e4e5e8; --red:#d81f26; --red-dark:#b3161c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111214; --card:#1b1c1f; --fg:#eceef1; --muted:#9aa0a8; --line:#2c2e33; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:32px 16px 48px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:28px 22px; }
+  .head { text-align:center; }
+  .icon { width:96px; height:96px; border-radius:22px; box-shadow:0 6px 20px rgba(0,0,0,.12); }
+  h1 { font-size:1.6rem; margin:14px 0 4px; }
+  .sub { color:var(--muted); margin:0 0 22px; }
+  .btn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; padding:16px; border-radius:14px;
+         background:var(--red); color:#fff; font-weight:700; font-size:1.05rem; text-decoration:none; }
+  .btn:hover, .btn:active { background:var(--red-dark); }
+  .ver { color:var(--muted); font-size:.88rem; text-align:center; margin:10px 0 0; min-height:1.3em; }
+  .qr { display:none; text-align:center; margin-top:22px; }
+  .qr img { width:180px; height:180px; background:#fff; padding:8px; border-radius:12px; }
+  .qr p { color:var(--muted); font-size:.9rem; margin:6px 0 0; }
+  @media (hover:hover) and (pointer:fine) { .qr { display:block; } }
+  h2 { font-size:1.1rem; margin:28px 0 10px; }
+  ol { margin:0; padding-left:22px; }
+  li { margin:0 0 8px; }
+  .note { margin-top:18px; padding:12px 14px; border-radius:12px; background:rgba(216,31,38,.08); font-size:.93rem; }
+  .ios { color:var(--muted); font-size:.9rem; margin-top:18px; }
+  footer { text-align:center; color:var(--muted); font-size:.85rem; margin-top:22px; }
+  footer a { color:var(--muted); }
+  section[lang="ru"] { display:none; }
+  body.ru section[lang="uz"] { display:none; }
+  body.ru section[lang="ru"] { display:block; }
+  .lang { text-align:right; margin-bottom:10px; font-size:.9rem; }
+  .lang a { color:var(--muted); cursor:pointer; text-decoration:underline; }
+</style>
+</head>
+<body>
+<main>
+  <div class="lang"><a id="langToggle">Русский</a></div>
+  <div class="card">
+    <div class="head">
+      <img class="icon" src="/xojamarket-icon.png" alt="Xo‘ja Market">
+      <h1>Xo‘ja Market</h1>
+      <p class="sub">
+        <span lang="uz" class="t-uz">Do'kondan buyurtma bering — uyingizga yetkazib beramiz.</span>
+        <span lang="ru" class="t-ru" hidden>Заказывайте из магазина — доставим до двери.</span>
+      </p>
+    </div>
+
+    <a class="btn" id="dl" href="/updates/android/xojamarket.apk" download>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1zM5 19a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1z"/></svg>
+      <span class="t-uz">Android uchun yuklab olish</span>
+      <span class="t-ru" hidden>Скачать для Android</span>
+    </a>
+    <p class="ver" id="ver"></p>
+
+    <div class="qr">
+      <img id="qrImg" alt="QR">
+      <p class="t-uz">Telefon kamerasi bilan skanerlang</p>
+      <p class="t-ru" hidden>Отсканируйте камерой телефона</p>
+    </div>
+
+    <section lang="uz">
+      <h2>Qanday o'rnatiladi</h2>
+      <ol>
+        <li>Yuqoridagi tugmani bosing — <b>xojamarket.apk</b> fayli yuklanadi.</li>
+        <li>Yuklab bo'lingach faylni oching (bildirishnomadan yoki "Yuklanmalar" papkasidan).</li>
+        <li>Telefon <i>"Noma'lum manbalardan o'rnatish"</i>ga ruxsat so'rasa — <b>Sozlamalar → Ruxsat berish</b>ni yoqing va ortga qayting.</li>
+        <li><b>O'rnatish</b>ni bosing. Tayyor — ilovani oching va telefon raqamingiz bilan kiring.</li>
+      </ol>
+      <div class="note">Google "tekshirilmagan ilova" deb ogohlantirsa — <b>Batafsil → Baribir o'rnatish</b>ni tanlang. Ilova xavfsiz, yangi versiyalar chiqqanda ilovaning o'zi xabar beradi.</div>
+      <p class="ios">iPhone uchun versiya tez orada App Store'da chiqadi.</p>
+    </section>
+
+    <section lang="ru">
+      <h2>Как установить</h2>
+      <ol>
+        <li>Нажмите кнопку выше — загрузится файл <b>xojamarket.apk</b>.</li>
+        <li>Откройте файл после загрузки (из уведомления или папки «Загрузки»).</li>
+        <li>Если телефон попросит разрешить <i>«Установку из неизвестных источников»</i> — включите <b>Настройки → Разрешить</b> и вернитесь назад.</li>
+        <li>Нажмите <b>Установить</b>. Готово — откройте приложение и войдите по номеру телефона.</li>
+      </ol>
+      <div class="note">Если Google предупредит о «непроверенном приложении» — выберите <b>Подробнее → Всё равно установить</b>. Приложение безопасно, о новых версиях оно сообщит само.</div>
+      <p class="ios">Версия для iPhone скоро появится в App Store.</p>
+    </section>
+  </div>
+  <footer>
+    <a href="/privacy.html">Maxfiylik siyosati</a> · <a href="/terms.html">Foydalanish shartlari</a>
+  </footer>
+</main>
+<script>
+  (function () {
+    var ru = /^ru\b/i.test(navigator.language || '') || location.hash === '#ru';
+    var toggle = document.getElementById('langToggle');
+    function apply() {
+      document.body.classList.toggle('ru', ru);
+      document.documentElement.lang = ru ? 'ru' : 'uz';
+      document.querySelectorAll('.t-uz').forEach(function (e) { e.hidden = ru; });
+      document.querySelectorAll('.t-ru').forEach(function (e) { e.hidden = !ru; });
+      toggle.textContent = ru ? "O'zbekcha" : 'Русский';
+      showVersion();
+    }
+    toggle.addEventListener('click', function () { ru = !ru; apply(); });
+
+    // QR (kompyuterdan ochilganda): shu sahifa manzili.
+    document.getElementById('qrImg').src =
+      'https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=0&data=' + encodeURIComponent(location.origin + '/download');
+
+    // Joriy versiya: /updates/android/latest.json (publish-android.ps1 yozadi).
+    var info = null;
+    function showVersion() {
+      var el = document.getElementById('ver');
+      if (!info) { el.textContent = ''; return; }
+      var mb = info.sizeBytes ? ' · ' + (info.sizeBytes / 1048576).toFixed(1) + ' MB' : '';
+      el.textContent = (ru ? 'Версия ' : 'Versiya ') + info.version + mb;
+    }
+    fetch('/updates/android/latest.json', { cache: 'no-cache' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { info = j; showVersion(); })
+      .catch(function () {});
+
+    apply();
+  })();
+</script>
+</body>
+</html>

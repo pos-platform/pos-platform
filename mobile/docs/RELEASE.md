@@ -70,6 +70,22 @@ Natija: `build/app/outputs/bundle/release/app-release.aab`.
 - `SENTRY_DSN` ixtiyoriy: bo'sh bo'lsa Sentry o'chiq. `APP_ENV` berilmasa release'da `production`.
 - Sentry'ga shaxsiy ma'lumot yuborilmaydi (`sendDefaultPii = false`).
 
+## 4a. Play Market'siz tarqatish (APK, poscloud.uz/download)
+
+```powershell
+cd mobile
+.\tool\publish-android.ps1 -Upload      # build + serverga yuklash
+.\tool\publish-android.ps1              # faqat build (build/android-release/)
+```
+
+- Sahifa: `https://poscloud.uz/download` (`frontend/public/download.html`).
+- Fayllar serverda: `/opt/posplatform/updates/android/xojamarket.apk` va `latest.json`
+  (backend `/updates/android/...` manzilida beradi, deploy ularni o'chirmaydi).
+- SSH ishlamasa: skriptni `-Upload`siz ishga tushirib, ikkala faylni shu papkaga qo'lda qo'ying.
+- Har versiyada `pubspec.yaml` build raqamini oshiring, so'ng serverda `MobileApp:Android:LatestBuild`
+  (majburiy bo'lsa `MinSupportedBuild`) ni yangilang — ilova "Yangilang" deb `/download` ni ochadi.
+- Imzo kaliti (`upload-keystore.jks`) yo'qolsa, foydalanuvchilar yangi versiyani eski ustidan o'rnata olmaydi.
+
 ## 5. Play Console: internal testing
 
 1. Play Console → **Create app**: nomi "PosCloud Market", til, ilova/bepul, deklaratsiyalar.

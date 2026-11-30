@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Rewrite;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
@@ -307,7 +308,31 @@ if (app.Environment.IsDevelopment())
 
 // Statik fayllar: Vue SPA build'i + yuklangan rasmlar (wwwroot, wwwroot/uploads).
 Directory.CreateDirectory(Path.Combine(app.Environment.ContentRootPath, "wwwroot", "uploads"));
+// Mobil ilovani yuklab olish sahifasi: /download -> wwwroot/download.html (manzil o'zgarmaydi).
+app.UseRewriter(new RewriteOptions().AddRewrite("^download/?$", "download.html", skipRemainingRules: true));
 app.UseStaticFiles();
+
+// Android ilova (APK) — Play Market'siz tarqatish. mobile/tool/publish-android.ps1 -Upload
+// xojamarket.apk va latest.json ni ContentRoot/updates/android ga tashlaydi (deploy ularni o'chirmaydi).
+var androidDir = Path.Combine(app.Environment.ContentRootPath, "updates", "android");
+Directory.CreateDirectory(androidDir);
+app.Map("/updates/android", android =>
+{
+    var contentTypes = new FileExtensionContentTypeProvider();
+    contentTypes.Mappings[".apk"] = "application/vnd.android.package-archive";
+    android.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(androidDir),
+        ContentTypeProvider = contentTypes,
+        // Fayl nomi o'zgarmaydi — yangi versiya darhol berilsin (eski nusxa keshdan olinmasin).
+        OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache"
+    });
+    android.Run(ctx =>
+    {
+        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+        return Task.CompletedTask;
+    });
+});
 
 // Desktop (kassa) yangilanishlari — Velopack release fayllari: releases.win.json, *.nupkg, Setup.exe.
 // publish-desktop-update.ps1 -Upload ularni ContentRoot/updates/velopack ga tashlaydi.
