@@ -69,6 +69,21 @@ public class CreateProductDto
 
     /// <summary>Mahsulot tegishli do'kon. null = barcha do'konlarga umumiy.</summary>
     public Guid? BranchId { get; set; }
+
+    // ---- Kiyim-kechak (ixtiyoriy) ----
+    public Guid? VariantGroupId { get; set; }
+
+    [MaxLength(200)]
+    public string? ModelName { get; set; }
+
+    [MaxLength(32)]
+    public string? Size { get; set; }
+
+    [MaxLength(50)]
+    public string? Color { get; set; }
+
+    [MaxLength(200)]
+    public string? Material { get; set; }
 }
 
 /// <summary>Mahsulotni tahrirlash (yaratish bilan bir xil maydonlar).</summary>

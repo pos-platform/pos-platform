@@ -71,3 +71,29 @@ public class ShopUserDto
     /// <summary>false — ilova ism so'rash ekranini ko'rsatadi.</summary>
     public bool ProfileCompleted { get; set; }
 }
+
+/// <summary>Telegram Mini App orqali kirish.</summary>
+public class TelegramLoginRequest
+{
+    /// <summary>Do'kon slug'i (Mini App havolasidagi ?store=...).</summary>
+    [Required, MaxLength(40)]
+    public string Slug { get; set; } = string.Empty;
+
+    /// <summary>Telegram.WebApp.initData (xom satr).</summary>
+    [Required, MaxLength(4096)]
+    public string InitData { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Telegram.WebApp.requestContact javobining xom (imzolangan) satri — birinchi kirishda telefonni tasdiqlash uchun.
+    /// </summary>
+    [MaxLength(4096)]
+    public string? Contact { get; set; }
+}
+
+public class TelegramLoginResponse
+{
+    /// <summary>true — bu Telegram akkaunti hali bog'lanmagan: Mini App telefon raqamini so'rashi kerak.</summary>
+    public bool NeedsContact { get; set; }
+
+    public ShopAuthResponse? Auth { get; set; }
+}

@@ -7,6 +7,10 @@ export const productsApi = {
   create: (payload) => http.post('/api/products', payload).then((r) => r.data),
   update: (id, payload) => http.put(`/api/products/${id}`, payload).then((r) => r.data),
   remove: (id) => http.delete(`/api/products/${id}`).then((r) => r.data),
+  // Kiyim-kechak: model + o'lcham/rang variantlari
+  createVariants: (payload) => http.post('/api/products/variants', payload).then((r) => r.data),
+  variantGroup: (groupId) => http.get(`/api/products/variant-groups/${groupId}`).then((r) => r.data),
+  updateVariantGroup: (groupId, payload) => http.put(`/api/products/variant-groups/${groupId}`, payload).then((r) => r.data),
   uploadImage: async (file) => {
     const fd = new FormData()
     fd.append('file', await compressImage(file)) // kichraytirilgan WebP
@@ -401,4 +405,17 @@ export const promoCodesApi = {
   create: (payload) => http.post('/api/promo-codes', payload).then((r) => r.data),
   update: (id, payload) => http.put(`/api/promo-codes/${id}`, payload).then((r) => r.data),
   remove: (id) => http.delete(`/api/promo-codes/${id}`).then((r) => r.data)
+}
+
+// Telegram Mini App (do'kon admini): bot, buyurtma chatlari, logo va rasmlar.
+export const telegramStoreApi = {
+  get: () => http.get('/api/online-store/telegram').then((r) => r.data),
+  update: (payload) => http.put('/api/online-store/telegram', payload).then((r) => r.data),
+  chats: () => http.get('/api/online-store/telegram/chats').then((r) => r.data),
+  test: () => http.post('/api/online-store/telegram/test').then((r) => r.data),
+  uploadImage: (file) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return http.post('/api/online-store/telegram/image', fd).then((r) => r.data) // { url }
+  }
 }

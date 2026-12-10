@@ -82,6 +82,16 @@ public class ShopStoreAppDto
     public string? Description { get; set; }
     public string? Phone { get; set; }
     public IReadOnlyList<ShopStoreDto> Branches { get; set; } = Array.Empty<ShopStoreDto>();
+
+    // ---- Telegram Mini App ----
+
+    /// <summary>Do'kon rasmlari (bosh sahifa karuseli).</summary>
+    public IReadOnlyList<string> CoverImageUrls { get; set; } = Array.Empty<string>();
+
+    /// <summary>Grocery yoki Clothing — Mini App ko'rinishi (o'lcham tanlash va h.k.) shunga moslanadi.</summary>
+    public StoreCategory StoreCategory { get; set; }
+
+    public string? BotUsername { get; set; }
 }
 
 /// <summary>Do'kon ilovasining bitta platforma uchun versiya qiymatlari (null — global qiymat ishlatiladi).</summary>
@@ -133,6 +143,19 @@ public class ShopProductDto
 
     /// <summary>Sevimlilarda (faqat token bilan so'ralganda; aks holda null).</summary>
     public bool? IsFavorite { get; set; }
+
+    // ---- Kiyim-kechak variantlari ----
+    public Guid? VariantGroupId { get; set; }
+
+    /// <summary>Model nomi (o'lcham/rangsiz). Bo'sh bo'lsa Name ko'rsatiladi.</summary>
+    public string? ModelName { get; set; }
+    public string? Size { get; set; }
+    public string? Color { get; set; }
+
+    /// <summary>groupVariants=true ro'yxatida: model bo'yicha sotuvdagi o'lchamlar, ranglar va eng arzon narx.</summary>
+    public IReadOnlyList<string>? Sizes { get; set; }
+    public IReadOnlyList<string>? Colors { get; set; }
+    public decimal? MinPrice { get; set; }
 }
 
 public class ShopProductDetailDto : ShopProductDto
@@ -140,6 +163,12 @@ public class ShopProductDetailDto : ShopProductDto
     public string? Description { get; set; }
     public string? Barcode { get; set; }
     public string? CategoryName { get; set; }
+
+    /// <summary>Mato / tarkib (kiyim-kechak).</summary>
+    public string? Material { get; set; }
+
+    /// <summary>Shu modelning sotuvdagi variantlari (o'zi ham ichida). Oddiy mahsulotda bo'sh.</summary>
+    public IReadOnlyList<ShopProductDto> Variants { get; set; } = Array.Empty<ShopProductDto>();
 
     /// <summary>"Kelganda xabar berish" obunasi bor (faqat token bilan; aks holda null).</summary>
     public bool? IsSubscribed { get; set; }
@@ -244,6 +273,9 @@ public class ShopProductQuery
 
     /// <summary>true — faqat aksiyadagi mahsulotlar (aksiya sahifasi).</summary>
     public bool Discounted { get; set; }
+
+    /// <summary>true — har bir model (variantlar guruhi) bitta kartochka bo'lib chiqadi (kiyim-kechak katalogi).</summary>
+    public bool GroupVariants { get; set; }
 
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 30;

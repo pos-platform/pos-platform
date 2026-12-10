@@ -15,6 +15,9 @@ public interface IShopCatalogService
         CancellationToken ct = default);
     Task<ShopStoreAppDto> GetStoreAppAsync(string slug, CancellationToken ct = default);
 
+    /// <summary>Telegram Mini App: slug bo'yicha do'kon (Telegram ruxsati bo'lishi shart) + rasmlar va yo'nalish.</summary>
+    Task<ShopStoreAppDto> GetTelegramAppAsync(string slug, CancellationToken ct = default);
+
     /// <summary>/api/app/config uchun: slug bo'yicha do'kon ilovasining platforma qiymatlari. Topilmasa null.</summary>
     Task<StoreAppPlatformInfo?> GetStoreAppPlatformAsync(string slug, bool isIos, CancellationToken ct = default);
     Task<ShopStoreDto> GetStoreAsync(Guid branchId, CancellationToken ct = default);
@@ -71,6 +74,10 @@ public partial class ShopCatalogService : IShopCatalogService
     {
         var rows = await LoadVisibleStoresAsync(_db, null, ct, organizationId);
 
+        // Umumiy ro'yxatda (Xo'ja Market) faqat ilovaga chiqarilgan do'konlar; faqat Telegram'dagilari chiqmaydi.
+        if (organizationId is null)
+            rows = rows.Where(r => r.Settings.IsEnabled).ToList();
+
         var term = search?.Trim();
         if (!string.IsNullOrEmpty(term))
             rows = rows.Where(r =>
@@ -117,6 +124,26 @@ public partial class ShopCatalogService : IShopCatalogService
             Phone = s.Phone,
             Branches = rows.Select(r => ToStoreDto(r, null, null)).OrderBy(d => d.BranchName).ToList()
         };
+    }
+
+    public async Task<ShopStoreAppDto> GetTelegramAppAsync(string slug, CancellationToken ct = default)
+    {
+        const string unavailable = "Do'kon vaqtincha ishlamayapti";
+        var key = slug?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(key)) throw new NotFoundException(unavailable);
+
+        var settings = await _db.OnlineStoreSettings.IgnoreQueryFilters().AsNoTracking()
+                           .FirstOrDefaultAsync(s => s.Slug == key && s.TelegramMiniAppEnabled, ct)
+                       ?? throw new NotFoundException(unavailable);
+
+        var dto = await GetStoreAppAsync(key, ct);
+        dto.CoverImageUrls = Telegram.TelegramStoreService.SplitCovers(settings.CoverImageUrls);
+        dto.BotUsername = settings.TelegramBotUsername;
+        dto.StoreCategory = await _db.Organizations.IgnoreQueryFilters().AsNoTracking()
+            .Where(o => o.Id == settings.OrganizationId)
+            .Select(o => o.StoreCategory)
+            .FirstOrDefaultAsync(ct);
+        return dto;
     }
 
     public async Task<StoreAppPlatformInfo?> GetStoreAppPlatformAsync(string slug, bool isIos, CancellationToken ct = default)
@@ -202,6 +229,14 @@ public partial class ShopCatalogService : IShopCatalogService
         if (query.InStockOnly)
             products = products.Where(p => p.Stocks.Any(s => s.BranchId == branchId && s.Quantity - s.Reserved > 0));
 
+        if (query.GroupVariants)
+        {
+            // Har modeldan bitta vakil (nomi alifbo bo'yicha birinchi) — qolgan variantlar kartochka ichida tanlanadi.
+            var siblings = products;
+            products = products.Where(p => p.VariantGroupId == null
+                || !siblings.Any(q => q.VariantGroupId == p.VariantGroupId && string.Compare(q.Name, p.Name) < 0));
+        }
+
         var since = DateTime.UtcNow.AddDays(-PopularDays);
         var rows = products.Select(p => new ProductRow
         {
@@ -227,6 +262,8 @@ public partial class ShopCatalogService : IShopCatalogService
         var promotions = await LoadActivePromotions(orgId, ct);
         var items = pageRows.Select(r => Fill(new ShopProductDto(), r.Product, r.Available, promotions)).ToList();
         await MarkFavoritesAsync(items, shopUserId, ct);
+        if (query.GroupVariants)
+            await FillVariantSummaryAsync(items, orgId, branchId, promotions, ct);
 
         return new PagedResult<ShopProductDto>
         {
@@ -258,6 +295,23 @@ public partial class ShopCatalogService : IShopCatalogService
         dto.Description = row.Product.Description;
         dto.Barcode = row.Product.Barcode;
         dto.CategoryName = row.CategoryName;
+        dto.Material = row.Product.Material;
+
+        if (row.Product.VariantGroupId is { } groupId)
+        {
+            var variants = await VisibleProducts(orgId, branchId)
+                .Where(p => p.VariantGroupId == groupId)
+                .Select(p => new
+                {
+                    Product = p,
+                    Available = p.Stocks.Where(s => s.BranchId == branchId).Select(s => s.Quantity - s.Reserved).FirstOrDefault()
+                })
+                .ToListAsync(ct);
+            dto.Variants = variants
+                .Select(v => Fill(new ShopProductDto(), v.Product, v.Available, promotions))
+                .OrderBy(v => SizeOrder(v.Size)).ThenBy(v => v.Size).ThenBy(v => v.Color)
+                .ToList();
+        }
 
         if (shopUserId is { } userId)
         {
@@ -270,6 +324,44 @@ public partial class ShopCatalogService : IShopCatalogService
     }
 
     // ---------------- yordamchilar ----------------
+
+    /// <summary>Guruhlangan ro'yxat: har model kartochkasiga sotuvdagi o'lcham/ranglar va eng past narx.</summary>
+    private async Task FillVariantSummaryAsync(List<ShopProductDto> items, Guid orgId, Guid branchId,
+        List<Promotion> promotions, CancellationToken ct)
+    {
+        var groupIds = items.Where(i => i.VariantGroupId != null).Select(i => i.VariantGroupId!.Value).Distinct().ToList();
+        if (groupIds.Count == 0) return;
+
+        var rows = await VisibleProducts(orgId, branchId)
+            .Where(p => p.VariantGroupId != null && groupIds.Contains(p.VariantGroupId.Value)
+                        && p.Stocks.Any(s => s.BranchId == branchId && s.Quantity - s.Reserved > 0))
+            .Select(p => new { GroupId = p.VariantGroupId!.Value, p.Id, p.CategoryId, p.Size, p.Color, p.Price })
+            .ToListAsync(ct);
+
+        foreach (var item in items.Where(i => i.VariantGroupId != null))
+        {
+            var group = rows.Where(r => r.GroupId == item.VariantGroupId).ToList();
+            if (group.Count == 0) continue;
+            item.Sizes = group.Select(g => g.Size).Where(s => !string.IsNullOrEmpty(s)).Distinct()
+                .OrderBy(SizeOrder).ThenBy(s => s).ToList()!;
+            item.Colors = group.Select(g => g.Color).Where(c => !string.IsNullOrEmpty(c)).Distinct().ToList()!;
+            item.MinPrice = group.Min(g => DiscountedPrice(g.Price,
+                PromotionCalculator.GetBestPromotion(promotions, g.Id, g.CategoryId)?.DiscountPercent ?? 0m));
+        }
+    }
+
+    /// <summary>O'lchamlarni tabiiy tartibda: raqamli (92, 98, 104) va harfli (XS…XXL), qolgani oxirida.</summary>
+    internal static int SizeOrder(string? size)
+    {
+        if (string.IsNullOrWhiteSpace(size)) return int.MaxValue;
+        var digits = new string(size.TakeWhile(char.IsDigit).ToArray());
+        if (digits.Length > 0 && int.TryParse(digits, out var n)) return n;
+        return size.Trim().ToUpperInvariant() switch
+        {
+            "XXS" => 10_001, "XS" => 10_002, "S" => 10_003, "M" => 10_004, "L" => 10_005,
+            "XL" => 10_006, "XXL" => 10_007, "XXXL" => 10_008, _ => 20_000
+        };
+    }
 
     private sealed class ProductRow
     {
@@ -313,7 +405,7 @@ public partial class ShopCatalogService : IShopCatalogService
             where b.IsActive
                   && b.BusinessType == BusinessType.Store
                   && b.Organization!.IsActive
-                  && s.IsEnabled && !s.IsBlocked
+                  && (s.IsEnabled || s.TelegramMiniAppEnabled) && !s.IsBlocked
                   && (s.PaidUntil == null || s.PaidUntil >= now)
             select new { Branch = b, OrganizationName = b.Organization!.Name, Settings = s };
 
@@ -359,6 +451,10 @@ public partial class ShopCatalogService : IShopCatalogService
         dto.DiscountPercent = percent > 0 ? percent : null;
         dto.Available = Math.Max(0, available);
         dto.InStock = available > 0;
+        dto.VariantGroupId = p.VariantGroupId;
+        dto.ModelName = p.ModelName;
+        dto.Size = p.Size;
+        dto.Color = p.Color;
         return dto;
     }
 

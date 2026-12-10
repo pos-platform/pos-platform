@@ -42,6 +42,10 @@ public static class DependencyInjection
         services.Configure<OtpSettings>(configuration.GetSection(OtpSettings.SectionName));
         services.AddHttpClient<TelegramGatewayClient>();
         services.AddHttpClient<EskizSmsClient>();
+
+        // Telegram Mini App: do'konlarning o'z botlari (token har chaqiruvda).
+        services.AddHttpClient(Telegram.TelegramBotApi.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
+        services.AddSingleton<ITelegramBotApi, Telegram.TelegramBotApi>();
         services.AddScoped<IOtpSender, OtpSender>();
 
         // Mobil ilova: push bildirishnomalar (FCM HTTP v1). Sozlanmagan bo'lsa — faqat log.

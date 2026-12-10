@@ -97,6 +97,25 @@ public class Product : BaseEntity
 
     public Branch? Branch { get; set; }
 
+    // ---- Kiyim-kechak variantlari ----
+    // Har bir o'lcham/rang alohida Product (o'z qoldig'i, shtrix-kodi, narxi) — kassa, ombor va chek
+    // o'zgarishsiz ishlaydi. Bir modelning variantlari VariantGroupId orqali bog'lanadi.
+
+    /// <summary>Model (variantlar guruhi) identifikatori. Null — oddiy mahsulot.</summary>
+    public Guid? VariantGroupId { get; set; }
+
+    /// <summary>Model nomi (o'lcham/rangsiz), masalan "Ko'ylak Bella". Online katalogda shu ko'rinadi.</summary>
+    public string? ModelName { get; set; }
+
+    /// <summary>O'lcham: "92", "2-3 yosh", "S" va h.k.</summary>
+    public string? Size { get; set; }
+
+    /// <summary>Rang: "Pushti", "Oq" va h.k.</summary>
+    public string? Color { get; set; }
+
+    /// <summary>Mato / tarkib (ixtiyoriy), masalan "100% paxta".</summary>
+    public string? Material { get; set; }
+
     /// <summary>Filiallar bo'yicha qoldiqlar (BranchStock).</summary>
     public ICollection<BranchStock> Stocks { get; set; } = new List<BranchStock>();
 }

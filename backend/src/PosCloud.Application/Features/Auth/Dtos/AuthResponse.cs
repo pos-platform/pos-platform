@@ -38,6 +38,9 @@ public class AuthResponse
     /// <summary>Tashkilot faoliyat turi — Store yoki Restaurant. Frontend/desktop UI'ni shunga moslaydi.</summary>
     public BusinessType BusinessType { get; set; }
 
+    /// <summary>Do'kon yo'nalishi (Grocery/Clothing) — mahsulot formasi shunga qarab o'zgaradi.</summary>
+    public StoreCategory StoreCategory { get; set; }
+
     public DateTime? LicensedUntil { get; set; }
 
     /// <summary>Doimiy (bir martalik to'liq sotib olingan) litsenziya — obuna hech qachon tugamaydi.</summary>

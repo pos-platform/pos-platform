@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { onlineOrdersApi } from '../api/catalog'
 import { errorMessage } from '../api/http'
 import { useStoreFilterStore } from '../stores/storeFilter'
@@ -332,9 +333,12 @@ watch([dateFrom, dateTo], () => reload())
 watch(() => storeFilter.selectedBranchId, () => reload())
 watch(tab, (v) => { if (v !== 'returns') reload() })
 
+const route = useRoute()
 onMounted(async () => {
   await storeFilter.ensureLoaded()
   load()
+  // Telegram xabaridagi "Admin panelda ochish" tugmasi: /online-orders?order=<id>
+  if (route.query.order) open({ id: String(route.query.order) })
 })
 </script>
 
@@ -342,7 +346,7 @@ onMounted(async () => {
   <div class="page-head">
     <div>
       <h1>Online buyurtmalar</h1>
-      <div class="muted small">Mobil ilovadan kelgan buyurtmalar. Buyurtma bilan ishlash — kassadagi "Online" oynasida.</div>
+      <div class="muted small">Mobil ilova va Telegram Mini App'dan kelgan buyurtmalar. Buyurtma bilan ishlash — kassadagi "Online" oynasida.</div>
     </div>
     <button class="btn btn-ghost btn-sm" :disabled="loading || ratingsLoading" @click="reload">↻ Yangilash</button>
   </div>
@@ -503,7 +507,10 @@ onMounted(async () => {
           <tr v-if="loading"><td colspan="10" class="muted" style="text-align:center; padding:24px">Yuklanmoqda...</td></tr>
           <tr v-else-if="!shownOrders.length"><td colspan="10" class="muted" style="text-align:center; padding:24px">Buyurtma yo'q</td></tr>
           <tr v-for="o in shownOrders" :key="o.id" class="clickable" :class="{ sel: selected?.id === o.id }" @click="open(o)">
-            <td style="font-weight:700">{{ o.number }}</td>
+            <td style="font-weight:700">
+              {{ o.number }}
+              <span v-if="o.channel === 'Telegram'" class="tg-badge" title="Telegram Mini App">✈️</span>
+            </td>
             <td class="nowrap">
               {{ fmtDateTime(o.createdAt) }}
               <div v-if="o.isPreorder" class="pre-badge" :title="o.scheduledFor ? fmtDateTime(o.scheduledFor) : ''">{{ preorderText(o) }}</div>
@@ -529,7 +536,10 @@ onMounted(async () => {
       <div class="detail-head">
         <div>
           <span class="st" :class="statusOf(selected.status).cls">{{ statusOf(selected.status).text }}</span>
-          <h3 style="margin:6px 0 0">Buyurtma #{{ selected.number }}</h3>
+          <h3 style="margin:6px 0 0">
+            Buyurtma #{{ selected.number }}
+            <span v-if="selected.channel === 'Telegram'" class="tg-badge tg-badge-wide">✈️ Telegram</span>
+          </h3>
           <p class="muted small" style="margin:2px 0 0">{{ selected.branchName || '' }}</p>
         </div>
         <button class="modal-x" @click="selected = null">×</button>
@@ -705,4 +715,6 @@ onMounted(async () => {
   .layout { grid-template-columns: 1fr; }
   .summary { grid-template-columns: 1fr; }
 }
+.tg-badge { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 8px; background: #e3f2fd; color: #1565c0; font-size: 11px; font-weight: 600; vertical-align: middle; }
+.tg-badge-wide { font-size: 12px; padding: 1px 8px; }
 </style>

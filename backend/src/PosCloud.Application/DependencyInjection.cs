@@ -47,6 +47,8 @@ public static class DependencyInjection
         services.AddScoped<IRoleService, RoleService>();
         services.AddScoped<IRoleTemplateService, RoleTemplateService>();
         services.AddScoped<IOrganizationService, OrganizationService>();
+        services.AddScoped<Features.Telegram.ITelegramStoreService, Features.Telegram.TelegramStoreService>();
+        services.AddScoped<Features.Telegram.ITelegramOrderNotificationService, Features.Telegram.TelegramOrderNotificationService>();
         services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<IStoreService, StoreService>();
         services.AddScoped<ISupplierService, SupplierService>();

@@ -155,6 +155,7 @@ public class ShopOrderService : IShopOrderService
             CustomerName = FullName(user),
             CustomerPhone = user.Phone,
             Status = OnlineOrderStatus.New,
+            Channel = Enum.IsDefined(request.Channel) ? request.Channel : OrderChannel.MobileApp,
             FulfillmentType = request.FulfillmentType,
             PaymentMethod = request.PaymentMethod,
             PaymentStatus = OrderPaymentStatus.Unpaid,

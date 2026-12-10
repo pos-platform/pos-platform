@@ -5,6 +5,8 @@ import { errorMessage, mediaUrl } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import JsBarcode from 'jsbarcode'
 import AppIcon from '../components/AppIcon.vue'
+import ClothingModelModal from '../components/ClothingModelModal.vue'
+import { telegramStoreApi } from '../api/catalog'
 
 const auth = useAuthStore()
 
@@ -238,6 +240,12 @@ const blankForm = () => ({
   tare: null,
   categoryId: '',
   branchId: '',
+  // Kiyim-kechak varianti (tahrirlashda saqlanib qoladi)
+  variantGroupId: null,
+  modelName: '',
+  size: '',
+  color: '',
+  material: '',
   // Tahrirlashda: qo'shimcha kirim (qoldiqqa qo'shiladi, Kirim hujjati yaratiladi)
   addQty: '',
   addCost: ''
@@ -758,6 +766,11 @@ function openEdit(p) {
     tare: p.tare,
     categoryId: p.categoryId,
     branchId: p.branchId || (stores.value.length === 1 ? stores.value[0].id : ''),
+    variantGroupId: p.variantGroupId || null,
+    modelName: p.modelName || '',
+    size: p.size || '',
+    color: p.color || '',
+    material: p.material || '',
     addQty: '',
     addCost: Number(p.costPrice) || 0
   })
@@ -840,7 +853,12 @@ async function submit() {
       pluNumber: form.pluNumber ? Number(form.pluNumber) : null,
       tare: form.tare ? Number(form.tare) : null,
       categoryId: form.categoryId,
-      branchId: form.branchId || null
+      branchId: form.branchId || null,
+      variantGroupId: form.variantGroupId || null,
+      modelName: form.modelName?.trim() || null,
+      size: form.size?.trim() || null,
+      color: form.color?.trim() || null,
+      material: form.material?.trim() || null
     }
     if (editId.value) {
       await productsApi.update(editId.value, payload)
@@ -899,7 +917,30 @@ async function refreshStock() {
   }
 }
 
+// ---- Kiyim-kechak rejimi ----
+// Yo'nalish login paytida keladi; SuperAdmin keyin o'zgartirgan bo'lsa serverdan yangilaymiz.
+const isClothing = ref(auth.isClothing)
+const modelModal = ref(null) // null | { group: null } (yangi) | { group: {...} } (tahrir)
+async function refreshStoreCategory() {
+  try {
+    const t = await telegramStoreApi.get()
+    if (t?.storeCategory && t.storeCategory !== auth.storeCategory) {
+      auth.storeCategory = t.storeCategory
+      auth.persist()
+    }
+    isClothing.value = auth.isClothing
+  } catch { /* ruxsat yo'q — login'dagi qiymat qoladi */ }
+}
+function openModelCreate() { modelModal.value = { group: null } }
+function openModelEdit(p) { modelModal.value = { group: { variantGroupId: p.variantGroupId, modelName: p.modelName } } }
+async function onModelSaved(msg) {
+  modelModal.value = null
+  success.value = msg
+  await loadAll()
+}
+
 onMounted(async () => {
+  refreshStoreCategory()
   await loadAll()
   barcodeInput.value?.focus()
   // Qoldiqlarni har 30 soniyada yangilab turadi (savdo bo'lsa ko'rinadi)
@@ -1011,7 +1052,11 @@ function printBarcode(product) {
       -->
       <button class="btn btn-ghost btn-sm" @click="exportFenixTxt"><AppIcon name="download" :size="15" />Eksport (.txt)</button>
       <button class="btn btn-ghost btn-sm" @click="exportExcel"><AppIcon name="sheet" :size="15" />Excel</button>
-      <button class="btn" @click="openCreate">+ Mahsulot qo'shish</button>
+      <template v-if="isClothing">
+        <button class="btn btn-outline" @click="openCreate">+ Oddiy mahsulot</button>
+        <button class="btn" @click="openModelCreate">+ Model qo'shish (o'lcham/rang)</button>
+      </template>
+      <button v-else class="btn" @click="openCreate">+ Mahsulot qo'shish</button>
       <input ref="importInput" type="file" accept=".xlsx" style="display:none" @change="onImportFile" />
       <input ref="txtImportInput" type="file" accept=".txt,.csv,.tsv" style="display:none" @change="onImportFile" />
     </div>
@@ -1206,6 +1251,9 @@ function printBarcode(product) {
             <span v-if="!mxikValid(p.mxikCode)" class="pill pill-red" style="margin-top:2px; display:inline-block">MXIK yo'q</span>
             <span v-if="!mxikValid(p.mxikCode) && p.mxikSuggestion" class="pill pill-amber" style="margin-top:2px; margin-left:4px; display:inline-block" title="Taxminiy — formada tekshirib qo'llang">taklif: {{ p.mxikSuggestion }}</span>
             <span v-if="p.isWeighed" class="pill pill-amber" style="margin-top:2px; display:inline-block">tarozi</span>
+            <span v-if="p.size" class="pill" style="margin-top:2px; margin-right:4px; display:inline-block">📏 {{ p.size }}</span>
+            <span v-if="p.color" class="pill" style="margin-top:2px; margin-right:4px; display:inline-block">🎨 {{ p.color }}</span>
+            <button v-if="p.variantGroupId" class="btn btn-xs btn-ghost" style="margin-top:2px" title="Model va uning barcha variantlari" @click.stop="openModelEdit(p)">👕 Model</button>
           </td>
           <td>{{ categoryName(p.categoryId) }}</td>
           <td v-if="stores.length" class="muted" style="font-size:13px">{{ p.branchName || '—' }}</td>
@@ -1320,6 +1368,20 @@ function printBarcode(product) {
               <div class="field">
                 <label>Tavsif</label>
                 <input v-model="form.description" class="input" />
+              </div>
+              <div v-if="isClothing || form.variantGroupId || form.size || form.color" style="display:flex; gap:8px; margin-bottom:12px">
+                <div class="field" style="flex:1; margin:0">
+                  <label>O'lcham</label>
+                  <input v-model="form.size" class="input" placeholder="92, 2-3 yosh, M" />
+                </div>
+                <div class="field" style="flex:1; margin:0">
+                  <label>Rang</label>
+                  <input v-model="form.color" class="input" placeholder="Pushti" />
+                </div>
+                <div class="field" style="flex:1.4; margin:0">
+                  <label>Mato / tarkib</label>
+                  <input v-model="form.material" class="input" placeholder="100% paxta" />
+                </div>
               </div>
 
               <!-- Shtrix-kod | PLU | Birlik -->
@@ -1659,6 +1721,15 @@ function printBarcode(product) {
       </div>
     </div>
   </div>
+  <ClothingModelModal
+    v-if="modelModal"
+    :group="modelModal.group"
+    :categories="categories"
+    :stores="stores"
+    :suppliers="suppliers"
+    @close="modelModal = null"
+    @saved="onModelSaved"
+  />
 </template>
 
 <style scoped>

@@ -1,0 +1,88 @@
+/* Telegram mavzusi (yorug'/qorong'i) + do'kon brend rangi (--accent, App.vue'da o'rnatiladi). */
+:root {
+  --bg: var(--tg-theme-bg-color, #ffffff);
+  --bg2: var(--tg-theme-secondary-bg-color, #f4f4f6);
+  --text: var(--tg-theme-text-color, #16161a);
+  --hint: var(--tg-theme-hint-color, #8b8b94);
+  --link: var(--tg-theme-link-color, #2481cc);
+  --section: var(--tg-theme-section-bg-color, var(--bg));
+  --sep: color-mix(in srgb, var(--hint) 22%, transparent);
+  --accent: #e2557f;
+  --accent-text: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  --danger: var(--tg-theme-destructive-text-color, #e53935);
+  --radius: 16px;
+  --safe-bottom: max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px));
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--bg2); color: var(--text); }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+button { font: inherit; color: inherit; }
+input, textarea, select { font: inherit; color: var(--text); }
+img { display: block; }
+
+.page { padding: 12px 12px calc(88px + var(--safe-bottom)); min-height: 100vh; }
+.section { background: var(--section); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+.section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--hint); margin: 0 4px 8px; }
+.muted { color: var(--hint); }
+.small { font-size: 13px; }
+.center { text-align: center; }
+.row { display: flex; align-items: center; gap: 10px; }
+.spacer { flex: 1; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: none; border-radius: 12px; padding: 12px 16px; font-weight: 600; cursor: pointer;
+  background: var(--accent); color: var(--accent-text);
+}
+.btn.block { width: 100%; }
+.btn.soft { background: var(--accent-soft); color: var(--accent); }
+.btn.ghost { background: transparent; color: var(--link); padding: 8px; }
+.btn:disabled { opacity: .5; }
+
+.chip {
+  border: 1.5px solid var(--sep); background: var(--section); border-radius: 999px;
+  padding: 7px 14px; font-size: 14px; white-space: nowrap; cursor: pointer;
+}
+.chip.on { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+.chip.off { opacity: .35; text-decoration: line-through; }
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.chips::-webkit-scrollbar { display: none; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }
+
+.input {
+  width: 100%; border: 1.5px solid var(--sep); background: var(--bg); border-radius: 12px;
+  padding: 11px 12px; outline: none;
+}
+.input:focus { border-color: var(--accent); }
+.field { margin-bottom: 10px; }
+.field label { display: block; font-size: 13px; color: var(--hint); margin: 0 2px 4px; }
+
+.price { font-weight: 700; }
+.price-old { color: var(--hint); text-decoration: line-through; font-size: 13px; margin-left: 6px; font-weight: 400; }
+
+.stepper { display: inline-flex; align-items: center; background: var(--bg2); border-radius: 12px; }
+.stepper button { width: 36px; height: 36px; border: none; background: none; font-size: 20px; cursor: pointer; color: var(--accent); }
+.stepper span { min-width: 28px; text-align: center; font-weight: 600; }
+
+.badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.badge.blue { background: #e3f2fd; color: #1565c0; }
+.badge.amber { background: #fff3e0; color: #e65100; }
+.badge.green { background: #e8f5e9; color: #2e7d32; }
+.badge.red { background: #ffebee; color: #c62828; }
+
+.empty { text-align: center; padding: 48px 20px; color: var(--hint); }
+.empty .icon { font-size: 44px; margin-bottom: 8px; }
+
+.skeleton { background: linear-gradient(90deg, var(--bg2) 25%, var(--section) 50%, var(--bg2) 75%); background-size: 200% 100%; animation: sk 1.2s infinite; }
+@keyframes sk { to { background-position: -200% 0; } }
+
+.fade-enter-active, .fade-leave-active { transition: opacity .15s; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }

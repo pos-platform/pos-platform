@@ -44,6 +44,13 @@ public class ProductDto
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
+    // Kiyim-kechak variantlari
+    public Guid? VariantGroupId { get; set; }
+    public string? ModelName { get; set; }
+    public string? Size { get; set; }
+    public string? Color { get; set; }
+    public string? Material { get; set; }
+
     /// <param name="branchId">
     /// Ko'rsatilsa — shu filialdagi qoldiq qaytariladi.
     /// null bo'lsa — barcha filiallar yig'indisi (admin view).
@@ -85,6 +92,11 @@ public class ProductDto
         BranchId = p.BranchId,
         BranchName = p.Branch?.Name,
         CreatedAt = p.CreatedAt,
-        UpdatedAt = p.UpdatedAt
+        UpdatedAt = p.UpdatedAt,
+        VariantGroupId = p.VariantGroupId,
+        ModelName = p.ModelName,
+        Size = p.Size,
+        Color = p.Color,
+        Material = p.Material
     };
 }

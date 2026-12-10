@@ -20,6 +20,12 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.PackageCode).HasMaxLength(128);
         builder.Property(p => p.CommitentTin).HasMaxLength(14);
 
+        builder.Property(p => p.ModelName).HasMaxLength(200);
+        builder.Property(p => p.Size).HasMaxLength(32);
+        builder.Property(p => p.Color).HasMaxLength(50);
+        builder.Property(p => p.Material).HasMaxLength(200);
+        builder.HasIndex(p => p.VariantGroupId).HasFilter("\"VariantGroupId\" IS NOT NULL");
+
         builder.HasIndex(p => p.Barcode);
         builder.HasIndex(p => p.PluNumber);
 

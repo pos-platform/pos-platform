@@ -60,6 +60,25 @@ public class OnlineStoreSettings : BaseEntity
     public string? IosLatestVersion { get; set; }
     public string? IosStoreUrl { get; set; }
 
+    // ---- SuperAdmin: Telegram Mini App ----
+
+    /// <summary>Tashkilot uchun Telegram Mini App ruxsat etilgan (SuperAdmin yoqadi).</summary>
+    public bool TelegramMiniAppEnabled { get; set; }
+
+    // ---- Do'kon admini: Telegram bot ----
+
+    /// <summary>Do'konning o'z boti tokeni (@BotFather). Maxfiy — API'da faqat "bor/yo'q" ko'rinadi.</summary>
+    public string? TelegramBotToken { get; set; }
+
+    /// <summary>Bot username (@ siz) — token saqlanganda getMe orqali olinadi.</summary>
+    public string? TelegramBotUsername { get; set; }
+
+    /// <summary>Yangi buyurtma xabari yuboriladigan chat ID'lar (vergul bilan): egasi, menejer yoki guruh.</summary>
+    public string? TelegramNotifyChatIds { get; set; }
+
+    /// <summary>Do'kon rasmlari (Mini App bosh sahifasidagi karusel), yangi qatorda bittadan URL.</summary>
+    public string? CoverImageUrls { get; set; }
+
     // ---- Do'kon admini ----
 
     /// <summary>Hozir buyurtma qabul qilinadimi (band bo'lsa vaqtincha yopiladi).</summary>

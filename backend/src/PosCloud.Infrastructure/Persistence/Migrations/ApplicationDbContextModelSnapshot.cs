@@ -1221,6 +1221,9 @@ namespace PosCloud.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("Channel")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ClientRequestId")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
@@ -1767,6 +1770,10 @@ namespace PosCloud.Infrastructure.Persistence.Migrations
                     b.Property<int>("CourierOfferTimeoutSec")
                         .HasColumnType("integer");
 
+                    b.Property<string>("CoverImageUrls")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1888,6 +1895,21 @@ namespace PosCloud.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<string>("TelegramBotToken")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("TelegramBotUsername")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("TelegramMiniAppEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("TelegramNotifyChatIds")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("TransferCardHolder")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -1949,6 +1971,9 @@ namespace PosCloud.Infrastructure.Persistence.Migrations
                     b.Property<string>("Stir")
                         .HasColumnType("text");
 
+                    b.Property<int>("StoreCategory")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2002,6 +2027,10 @@ namespace PosCloud.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CategoryId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Color")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("CommitentTin")
                         .HasMaxLength(14)
                         .HasColumnType("character varying(14)");
@@ -2035,6 +2064,14 @@ namespace PosCloud.Infrastructure.Persistence.Migrations
                     b.Property<string>("MarkingCode")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Material")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ModelName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("MxikCode")
                         .IsRequired()
@@ -2074,6 +2111,10 @@ namespace PosCloud.Infrastructure.Persistence.Migrations
                     b.Property<bool>("ShowOnline")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Size")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<Guid?>("SupplierId")
                         .HasColumnType("uuid");
 
@@ -2086,6 +2127,9 @@ namespace PosCloud.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("VariantGroupId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Barcode");
@@ -2097,6 +2141,9 @@ namespace PosCloud.Infrastructure.Persistence.Migrations
                     b.HasIndex("PluNumber");
 
                     b.HasIndex("SupplierId");
+
+                    b.HasIndex("VariantGroupId")
+                        .HasFilter("\"VariantGroupId\" IS NOT NULL");
 
                     b.HasIndex("OrganizationId", "Name");
 
@@ -3517,6 +3564,9 @@ namespace PosCloud.Infrastructure.Persistence.Migrations
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)");
 
+                    b.Property<long?>("TelegramUserId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -3528,6 +3578,10 @@ namespace PosCloud.Infrastructure.Persistence.Migrations
                     b.HasIndex("ReferralCode")
                         .IsUnique()
                         .HasFilter("\"ReferralCode\" IS NOT NULL");
+
+                    b.HasIndex("TelegramUserId")
+                        .IsUnique()
+                        .HasFilter("\"TelegramUserId\" IS NOT NULL");
 
                     b.ToTable("ShopUsers");
                 });

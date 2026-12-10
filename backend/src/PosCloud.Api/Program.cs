@@ -49,6 +49,13 @@ builder.Services.AddSingleton<PosCloud.Api.Background.OrderPushQueue>();
 builder.Services.AddHostedService<PosCloud.Api.Background.OrderPushService>();
 builder.Services.AddSingleton<IOnlineOrderNotifier, PosCloud.Api.Hubs.SignalROnlineOrderNotifier>();
 
+// Telegram Mini App: do'kon boti orqali buyurtma xabarlari (navbat + fon vazifa).
+builder.Services.AddSingleton<ITelegramConfig, PosCloud.Api.Services.TelegramConfig>();
+builder.Services.AddSingleton<PosCloud.Api.Background.TelegramOrderQueue>();
+builder.Services.AddSingleton<PosCloud.Application.Features.Telegram.ITelegramOrderQueue>(sp =>
+    sp.GetRequiredService<PosCloud.Api.Background.TelegramOrderQueue>());
+builder.Services.AddHostedService<PosCloud.Api.Background.TelegramOrderDispatchService>();
+
 // Fon vazifa: eskirgan mijoz OTP va refresh tokenlarini tozalash.
 builder.Services.AddHostedService<PosCloud.Api.Background.ShopCleanupService>();
 // Fon vazifa: do'kon belgilangan vaqtda qabul qilmagan "Yangi" online buyurtmalarni bekor qilish (har daqiqa).
@@ -309,7 +316,10 @@ if (app.Environment.IsDevelopment())
 // Statik fayllar: Vue SPA build'i + yuklangan rasmlar (wwwroot, wwwroot/uploads).
 Directory.CreateDirectory(Path.Combine(app.Environment.ContentRootPath, "wwwroot", "uploads"));
 // Mobil ilovani yuklab olish sahifasi: /download -> wwwroot/download.html (manzil o'zgarmaydi).
-app.UseRewriter(new RewriteOptions().AddRewrite("^download/?$", "download.html", skipRemainingRules: true));
+app.UseRewriter(new RewriteOptions()
+    .AddRewrite("^download/?$", "download.html", skipRemainingRules: true)
+    // Telegram Mini App: /tg/?store=slug -> wwwroot/tg/index.html (query saqlanadi).
+    .AddRewrite("^tg/?$", "tg/index.html", skipRemainingRules: true));
 app.UseStaticFiles();
 
 // Android ilova (APK) — Play Market'siz tarqatish. mobile/tool/publish-android.ps1 -Upload
@@ -379,6 +389,9 @@ app.MapHub<PosCloud.Api.Hubs.OrdersHub>(PosCloud.Api.Hubs.OrdersHub.Path);
 
 // Health check — autentifikatsiyasiz, monitoring uchun.
 app.MapHealthChecks("/health").AllowAnonymous();
+
+// Telegram Mini App'ning o'z SPA'si (admin panel fallback'idan oldin).
+app.MapFallbackToFile("tg/{*path:nonfile}", "tg/index.html");
 
 // SPA fallback: API/statik fayllarga tushmagan so'rovlar Vue index.html'ga (client routing).
 app.MapFallbackToFile("index.html");

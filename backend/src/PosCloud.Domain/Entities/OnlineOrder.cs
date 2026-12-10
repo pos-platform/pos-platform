@@ -28,6 +28,9 @@ public class OnlineOrder : BaseEntity
     public string CustomerPhone { get; set; } = string.Empty;
 
     public OnlineOrderStatus Status { get; set; } = OnlineOrderStatus.New;
+
+    /// <summary>Buyurtma qayerdan kelgan: mobil ilova yoki Telegram Mini App.</summary>
+    public OrderChannel Channel { get; set; } = OrderChannel.MobileApp;
     public FulfillmentType FulfillmentType { get; set; } = FulfillmentType.Delivery;
 
     /// <summary>Cash, Card (kuryer terminali yoki kassa) yoki Transfer (kartaga o'tkazma).</summary>

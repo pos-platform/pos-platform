@@ -67,6 +67,25 @@ public class ProductsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = product.Id }, product);
     }
 
+    /// <summary>Kiyim-kechak: model va uning o'lcham/rang variantlarini birdaniga yaratadi.</summary>
+    [HttpPost("variants")]
+    [HasPermission(Permissions.ProductsCreate)]
+    public async Task<ActionResult<IReadOnlyList<ProductDto>>> CreateVariants(CreateProductVariantsRequest request,
+        CancellationToken cancellationToken)
+        => Ok(await _productService.CreateVariantsAsync(request, cancellationToken));
+
+    /// <summary>Model (variantlar guruhi) tarkibi.</summary>
+    [HttpGet("variant-groups/{groupId:guid}")]
+    public async Task<ActionResult<IReadOnlyList<ProductDto>>> GetVariantGroup(Guid groupId, CancellationToken cancellationToken)
+        => Ok(await _productService.GetVariantGroupAsync(groupId, cancellationToken));
+
+    /// <summary>Model bo'yicha umumiy maydonlarni barcha variantlarga qo'llaydi.</summary>
+    [HttpPut("variant-groups/{groupId:guid}")]
+    [HasPermission(Permissions.ProductsEdit)]
+    public async Task<ActionResult<IReadOnlyList<ProductDto>>> UpdateVariantGroup(Guid groupId, UpdateVariantGroupRequest request,
+        CancellationToken cancellationToken)
+        => Ok(await _productService.UpdateVariantGroupAsync(groupId, request, cancellationToken));
+
     /// <summary>Mahsulotni tahrirlaydi.</summary>
     [HttpPut("{id:guid}")]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]

@@ -23,6 +23,9 @@ public class Organization : BaseEntity
     /// <summary>Faoliyat turi — Do'kon yoki Restoran. Restoran rejimida stol/oshxona/ovqat modullari yoqiladi.</summary>
     public BusinessType BusinessType { get; set; } = BusinessType.Store;
 
+    /// <summary>Do'kon yo'nalishi: oziq-ovqat (umumiy) yoki kiyim-kechak. Mahsulot formasi shunga qarab o'zgaradi.</summary>
+    public StoreCategory StoreCategory { get; set; } = StoreCategory.Grocery;
+
     /// <summary>Tashkilot bloklanmaganmi. Bloklansa — ichidagi barcha foydalanuvchilar kira olmaydi.</summary>
     public bool IsActive { get; set; } = true;
 

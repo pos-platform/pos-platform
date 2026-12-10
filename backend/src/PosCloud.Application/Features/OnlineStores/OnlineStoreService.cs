@@ -25,6 +25,12 @@ public interface IOnlineStoreService
 
     /// <summary>Ilovada yoqilgan, lekin slug/ilova maydonlari bo'sh do'konlarni standart qiymat bilan to'ldiradi (ishga tushishda).</summary>
     Task<int> FillMissingAppDefaultsAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// SuperAdmin: tashkilot uchun Telegram Mini App ruxsatini yoqadi/o'chiradi. Yoqilganda slug bo'sh bo'lsa
+    /// nomdan avtomatik yaratiladi (Mini App havolasi slug orqali ochiladi).
+    /// </summary>
+    Task SetTelegramMiniAppAsync(Guid organizationId, bool enabled, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -152,6 +158,16 @@ public class OnlineStoreService : IOnlineStoreService
             await _db.SaveChangesAsync(ct); // keyingi do'kon unikallik tekshiruvi buni ko'rsin
         }
         return rows.Count;
+    }
+
+    public async Task SetTelegramMiniAppAsync(Guid organizationId, bool enabled, CancellationToken ct = default)
+    {
+        var org = await RequireOrganization(organizationId, ct);
+        var settings = await GetOrCreate(organizationId, ct);
+        settings.TelegramMiniAppEnabled = enabled;
+        if (enabled)
+            await FillAppDefaultsAsync(settings, string.IsNullOrWhiteSpace(settings.DisplayName) ? org.Name : settings.DisplayName, ct);
+        await _db.SaveChangesAsync(ct);
     }
 
     private const string DefaultBrandColor = "#D81F26";

@@ -73,7 +73,12 @@ public class ProductService : IProductService
                 BranchId = p.BranchId,
                 BranchName = p.Branch != null ? p.Branch.Name : null,
                 CreatedAt = p.CreatedAt,
-                UpdatedAt = p.UpdatedAt
+                UpdatedAt = p.UpdatedAt,
+                VariantGroupId = p.VariantGroupId,
+                ModelName = p.ModelName,
+                Size = p.Size,
+                Color = p.Color,
+                Material = p.Material
             })
             .ToListAsync(cancellationToken);
 
@@ -239,7 +244,12 @@ public class ProductService : IProductService
             PluNumber = dto.PluNumber,
             Tare = dto.Tare,
             CategoryId = dto.CategoryId,
-            BranchId = productBranchId
+            BranchId = productBranchId,
+            VariantGroupId = dto.VariantGroupId,
+            ModelName = Clean(dto.ModelName),
+            Size = Clean(dto.Size),
+            Color = Clean(dto.Color),
+            Material = Clean(dto.Material)
         };
 
         _db.Products.Add(product);
@@ -459,6 +469,11 @@ public class ProductService : IProductService
         product.CategoryId = dto.CategoryId;
 
         product.BranchId = dto.BranchId;
+        product.VariantGroupId = dto.VariantGroupId;
+        product.ModelName = Clean(dto.ModelName);
+        product.Size = Clean(dto.Size);
+        product.Color = Clean(dto.Color);
+        product.Material = Clean(dto.Material);
 
         // Qoldiq bu yerda O'ZGARMAYDI (dto.Quantity e'tiborsiz): forma ochilgandan beri bo'lgan
         // sotuvlar ustidan yozib yuborilmasin. Qoldiq faqat kirim / hisobdan chiqarish /
@@ -776,6 +791,138 @@ public class ProductService : IProductService
         new string(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
 
     /// <summary>Yangi qoldiq yozuvi + "Initial" harakati (mahsulot yaratish / import).</summary>
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    /// <summary>"Ko'ylak Bella" + "92" + "Pushti" → "Ko'ylak Bella 92 Pushti" (kassa va chekda shu nom chiqadi).</summary>
+    internal static string VariantName(string model, string? size, string? color) =>
+        string.Join(' ', new[] { model.Trim(), Clean(size), Clean(color) }.Where(x => !string.IsNullOrEmpty(x)));
+
+    public async Task<IReadOnlyList<ProductDto>> GetVariantGroupAsync(Guid groupId, CancellationToken cancellationToken = default)
+    {
+        var products = await _db.Products.AsNoTracking()
+            .Include(p => p.Supplier).Include(p => p.Branch).Include(p => p.Stocks)
+            .Where(p => p.VariantGroupId == groupId)
+            .OrderBy(p => p.Size).ThenBy(p => p.Color)
+            .ToListAsync(cancellationToken);
+        if (products.Count == 0) throw new NotFoundException("Model topilmadi.");
+        return products.Select(p => ProductDto.FromEntity(p, _currentUser.BranchId)).ToList();
+    }
+
+    public async Task<IReadOnlyList<ProductDto>> CreateVariantsAsync(CreateProductVariantsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var model = request.ModelName.Trim();
+        if (!await _db.Categories.AnyAsync(c => c.Id == request.CategoryId, cancellationToken))
+            throw new NotFoundException($"Kategoriya topilmadi: {request.CategoryId}");
+
+        var variants = request.Variants
+            .Select(v => (Input: v, Size: Clean(v.Size), Color: Clean(v.Color)))
+            .ToList();
+        if (variants.Count == 0)
+            throw new ValidationException("Kamida bitta o'lcham yoki rang kiriting.");
+        if (variants.Any(v => v.Size is null && v.Color is null))
+            throw new ValidationException("Har bir variantda o'lcham yoki rang bo'lishi kerak.");
+
+        var dup = variants.GroupBy(v => ((v.Size ?? "").ToLowerInvariant(), (v.Color ?? "").ToLowerInvariant()))
+            .FirstOrDefault(g => g.Count() > 1);
+        if (dup is not null)
+            throw new ValidationException($"Variant takrorlangan: {VariantName(model, dup.First().Size, dup.First().Color)}");
+
+        var groupId = request.VariantGroupId ?? Guid.NewGuid();
+        if (request.VariantGroupId is { } existingGroup)
+        {
+            var existing = await _db.Products.AsNoTracking()
+                .Where(p => p.VariantGroupId == existingGroup)
+                .Select(p => new { p.Size, p.Color })
+                .ToListAsync(cancellationToken);
+            if (existing.Count == 0) throw new NotFoundException("Model topilmadi.");
+            var clash = variants.FirstOrDefault(v => existing.Any(e =>
+                string.Equals(e.Size ?? "", v.Size ?? "", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(e.Color ?? "", v.Color ?? "", StringComparison.OrdinalIgnoreCase)));
+            if (clash.Input is not null)
+                throw new ConflictException($"Bu variant allaqachon bor: {VariantName(model, clash.Size, clash.Color)}");
+        }
+
+        // Qo'lda kiritilgan shtrix-kodlar band emasligini tekshiramiz.
+        var manualCodes = variants.Select(v => Clean(v.Input.Barcode)).Where(c => c is not null).ToList();
+        if (manualCodes.Count != manualCodes.Distinct().Count())
+            throw new ValidationException("Shtrix-kodlar takrorlanmasligi kerak.");
+        if (manualCodes.Count > 0)
+        {
+            var taken = await _db.Products.Where(p => manualCodes.Contains(p.Barcode)).Select(p => p.Barcode).FirstOrDefaultAsync(cancellationToken);
+            if (taken is not null) throw new ConflictException($"Shtrix-kod band: {taken}");
+        }
+
+        var branchId = request.BranchId ?? _currentUser.BranchId;
+        var usedCodes = new HashSet<string>(manualCodes!);
+        var created = new List<Product>();
+        foreach (var v in variants)
+        {
+            var barcode = Clean(v.Input.Barcode);
+            if (barcode is null)
+            {
+                do { barcode = await GenerateBarcodeAsync(cancellationToken); } while (!usedCodes.Add(barcode));
+            }
+
+            var name = VariantName(model, v.Size, v.Color);
+            var product = new Product
+            {
+                Name = name,
+                ProductType = ProductType.Good,
+                MxikCode = Mxik.Require(request.MxikCode, name),
+                Barcode = barcode,
+                CostPrice = request.CostPrice,
+                Price = v.Input.Price ?? request.Price,
+                ImageUrl = request.ImageUrl,
+                ShowOnline = request.ShowOnline,
+                Description = request.Description?.Trim(),
+                IsVat = request.IsVat,
+                SupplierId = request.SupplierId,
+                Unit = Unit.Piece,
+                CategoryId = request.CategoryId,
+                BranchId = branchId,
+                VariantGroupId = groupId,
+                ModelName = model,
+                Size = v.Size,
+                Color = v.Color,
+                Material = Clean(request.Material)
+            };
+            _db.Products.Add(product);
+            if (v.Input.Quantity > 0 && branchId.HasValue)
+                AddInitialStock(product, branchId.Value, v.Input.Quantity);
+            created.Add(product);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return created.Select(p => ProductDto.FromEntity(p, _currentUser.BranchId)).ToList();
+    }
+
+    public async Task<IReadOnlyList<ProductDto>> UpdateVariantGroupAsync(Guid groupId, UpdateVariantGroupRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await _db.Categories.AnyAsync(c => c.Id == request.CategoryId, cancellationToken))
+            throw new NotFoundException($"Kategoriya topilmadi: {request.CategoryId}");
+
+        var products = await _db.Products.Where(p => p.VariantGroupId == groupId).ToListAsync(cancellationToken);
+        if (products.Count == 0) throw new NotFoundException("Model topilmadi.");
+
+        var model = request.ModelName.Trim();
+        foreach (var p in products)
+        {
+            p.ModelName = model;
+            p.Name = VariantName(model, p.Size, p.Color);
+            p.CategoryId = request.CategoryId;
+            if (request.Price is { } price) p.Price = price;
+            if (request.CostPrice is { } cost) p.CostPrice = cost;
+            p.ImageUrl = request.ImageUrl;
+            p.Description = request.Description?.Trim();
+            p.Material = Clean(request.Material);
+            if (request.ShowOnline is { } show) p.ShowOnline = show;
+        }
+        await _db.SaveChangesAsync(cancellationToken);
+        return await GetVariantGroupAsync(groupId, cancellationToken);
+    }
+
     private void AddInitialStock(Product product, Guid branchId, decimal quantity)
     {
         var stock = new BranchStock { BranchId = branchId, ProductId = product.Id };

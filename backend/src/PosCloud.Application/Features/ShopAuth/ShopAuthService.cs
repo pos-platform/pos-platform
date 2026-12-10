@@ -20,6 +20,12 @@ public interface IShopAuthService
     Task<ShopAuthResponse> VerifyOtpAsync(VerifyOtpRequest request, CancellationToken ct = default);
     Task<ShopAuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken ct = default);
     Task LogoutAsync(LogoutRequest request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Telegram Mini App: initData do'kon boti tokeni bilan tekshiriladi. Telegram akkaunti bog'langan bo'lsa — darhol
+    /// tokenlar; bo'lmasa imzolangan kontakt (telefon) talab qilinadi va akkaunt telefon bo'yicha topiladi/yaratiladi.
+    /// </summary>
+    Task<TelegramLoginResponse> TelegramLoginAsync(TelegramLoginRequest request, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -226,6 +232,67 @@ public class ShopAuthService : IShopAuthService
 
         await _db.SaveChangesAsync(ct);
     }
+
+    /// <summary>initData muddati — Mini App ochilgandan keyin uzoq turgan sessiya qayta ochilishi kerak.</summary>
+    private static readonly TimeSpan TelegramInitDataMaxAge = TimeSpan.FromDays(1);
+
+    public async Task<TelegramLoginResponse> TelegramLoginAsync(TelegramLoginRequest request, CancellationToken ct = default)
+    {
+        var slug = request.Slug.Trim().ToLowerInvariant();
+        var settings = await _db.OnlineStoreSettings.IgnoreQueryFilters().AsNoTracking()
+                           .FirstOrDefaultAsync(s => s.Slug == slug && s.TelegramMiniAppEnabled && !s.IsBlocked, ct)
+                       ?? throw new NotFoundException("Do'kon topilmadi yoki Telegram ilovasi o'chirilgan.");
+        if (string.IsNullOrWhiteSpace(settings.TelegramBotToken))
+            throw new ValidationException("Do'kon boti hali ulanmagan.");
+
+        var now = DateTime.UtcNow;
+        var fields = Telegram.TelegramWebAppAuth.Validate(request.InitData, settings.TelegramBotToken, TelegramInitDataMaxAge, now)
+                     ?? throw new UnauthorizedException("Telegram ma'lumotlari tasdiqlanmadi. Ilovani qayta oching.");
+        var tgUser = Telegram.TelegramWebAppAuth.ParseUser(fields)
+                     ?? throw new UnauthorizedException("Telegram foydalanuvchisi aniqlanmadi.");
+
+        var user = await _db.ShopUsers.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.TelegramUserId == tgUser.Id, ct);
+
+        if (user is null)
+        {
+            if (string.IsNullOrWhiteSpace(request.Contact))
+                return new TelegramLoginResponse { NeedsContact = true };
+
+            var contactFields = Telegram.TelegramWebAppAuth.Validate(request.Contact, settings.TelegramBotToken,
+                                    TelegramInitDataMaxAge, now)
+                                ?? throw new UnauthorizedException("Telefon raqam tasdiqlanmadi. Qayta urinib ko'ring.");
+            var contact = Telegram.TelegramWebAppAuth.ParseContact(contactFields)
+                          ?? throw new ValidationException("Telefon raqam olinmadi.");
+            if (contact.UserId != tgUser.Id)
+                throw new UnauthorizedException("Faqat o'zingizning telefon raqamingizni yuboring.");
+
+            var phone = NormalizePhone(contact.Phone);
+            user = await _db.ShopUsers.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Phone == phone, ct);
+            if (user is null)
+            {
+                user = new ShopUser { Phone = phone, PhoneVerifiedAt = now };
+                _db.ShopUsers.Add(user);
+            }
+            user.TelegramUserId = tgUser.Id;
+            user.PhoneVerifiedAt ??= now;
+        }
+
+        if (!user.IsActive || user.DeletedAt is not null)
+            throw new UnauthorizedException("Akkaunt bloklangan. Qo'llab-quvvatlash xizmatiga murojaat qiling.");
+
+        // Ism bo'sh bo'lsa Telegram profilidan olamiz (buyurtmada mijoz nomi bo'lib chiqadi).
+        if (string.IsNullOrWhiteSpace(user.FirstName) && !string.IsNullOrWhiteSpace(tgUser.FirstName))
+        {
+            user.FirstName = Truncate(tgUser.FirstName, 100);
+            user.LastName ??= string.IsNullOrWhiteSpace(tgUser.LastName) ? null : Truncate(tgUser.LastName, 100);
+        }
+
+        var response = IssueTokens(user, now);
+        await _db.SaveChangesAsync(ct);
+        return new TelegramLoginResponse { Auth = response };
+    }
+
+    private static string Truncate(string value, int max) => value.Length <= max ? value.Trim() : value[..max].Trim();
 
     /// <summary>"+998 90 123-45-67", "998901234567", "901234567" → "+998901234567".</summary>
     public static string NormalizePhone(string? input)

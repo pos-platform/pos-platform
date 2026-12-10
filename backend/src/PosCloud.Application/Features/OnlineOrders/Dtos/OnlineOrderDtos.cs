@@ -35,6 +35,9 @@ public class OnlineOrderDto
     public Guid BranchId { get; set; }
     public string? BranchName { get; set; }
     public OnlineOrderStatus Status { get; set; }
+
+    /// <summary>Qayerdan kelgan: MobileApp yoki Telegram.</summary>
+    public OrderChannel Channel { get; set; }
     public FulfillmentType FulfillmentType { get; set; }
     public PaymentMethod PaymentMethod { get; set; }
     public OrderPaymentStatus PaymentStatus { get; set; }
@@ -130,6 +133,7 @@ public class OnlineOrderDto
         BranchId = o.BranchId,
         BranchName = o.Branch?.Name,
         Status = o.Status,
+        Channel = o.Channel,
         FulfillmentType = o.FulfillmentType,
         PaymentMethod = o.PaymentMethod,
         PaymentStatus = o.PaymentStatus,

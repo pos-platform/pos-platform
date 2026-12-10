@@ -20,6 +20,9 @@ public class ShopUser : BaseEntity
 
     public DateTime? PhoneVerifiedAt { get; set; }
 
+    /// <summary>Telegram foydalanuvchi ID'si (Mini App orqali kirganda). Bot orqali buyurtma holati yuboriladi.</summary>
+    public long? TelegramUserId { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     /// <summary>Akkaunt o'chirilgan vaqt (shaxsiy ma'lumotlar tozalanadi, buyurtmalar tarixi qoladi).</summary>

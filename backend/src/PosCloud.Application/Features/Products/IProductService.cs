@@ -19,6 +19,14 @@ public interface IProductService
 
     Task<ProductDto> CreateAsync(CreateProductDto dto, CancellationToken cancellationToken = default);
 
+    /// <summary>Kiyim-kechak: model variantlari (o'lcham × rang) — har biri alohida mahsulot.</summary>
+    Task<IReadOnlyList<ProductDto>> CreateVariantsAsync(CreateProductVariantsRequest request, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ProductDto>> GetVariantGroupAsync(Guid groupId, CancellationToken cancellationToken = default);
+
+    /// <summary>Model nomi, kategoriya, narx, rasm va tavsifni barcha variantlarga qo'llaydi.</summary>
+    Task<IReadOnlyList<ProductDto>> UpdateVariantGroupAsync(Guid groupId, UpdateVariantGroupRequest request, CancellationToken cancellationToken = default);
+
     Task<ProductDto> UpdateAsync(Guid id, UpdateProductDto dto, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);

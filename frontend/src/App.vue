@@ -103,6 +103,7 @@ const navItems = [
   // 4) Mobil ilova (onlayn do'kon)
   { name: 'online-orders', key: 'nav.onlineOrders', icon: 'bag', admin: true, perm: 'sales.view', group: 'mobile' },
   { name: 'online-store', key: 'nav.onlineStore', icon: 'phone', admin: true, perm: 'settings.manage', group: 'mobile' },
+  { name: 'telegram-miniapp', key: 'nav.telegramMiniApp', icon: 'megaphone', admin: true, perm: 'settings.manage', group: 'mobile' },
   { name: 'online-marketing', key: 'nav.onlineMarketing', icon: 'megaphone', admin: true, perm: 'settings.manage', group: 'mobile' },
 
   // 4) Moliya

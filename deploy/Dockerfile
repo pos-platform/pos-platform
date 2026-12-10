@@ -13,6 +13,15 @@ COPY frontend/ ./
 RUN npm run build
 # Natija: /app/frontend/dist
 
+# --- 1b-bosqich: Telegram Mini App (Vue) build — /tg/ manzilida beriladi ---
+FROM node:20-alpine AS miniapp
+WORKDIR /app/telegram-miniapp
+COPY telegram-miniapp/package*.json ./
+RUN npm ci
+COPY telegram-miniapp/ ./
+RUN npm run build
+# Natija: /app/telegram-miniapp/dist
+
 # --- 2-bosqich: Backend (.NET) publish ---
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS backend
 WORKDIR /src
@@ -22,6 +31,7 @@ RUN dotnet restore src/PosCloud.Api/PosCloud.Api.csproj
 RUN dotnet publish src/PosCloud.Api/PosCloud.Api.csproj -c Release -o /publish
 # Vue build'ni wwwroot ichiga joylaymiz (SPA shu yerdan beriladi)
 COPY --from=frontend /app/frontend/dist /publish/wwwroot
+COPY --from=miniapp /app/telegram-miniapp/dist /publish/wwwroot/tg
 
 # --- 3-bosqich: Runtime (kichik image) ---
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime

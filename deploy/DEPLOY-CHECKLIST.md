@@ -61,6 +61,13 @@ Tasodifiy kalit (Linux): `openssl rand -base64 48`
   rm -rf ../backend/src/PosCloud.Api/wwwroot/* 
   cp -r dist/* ../backend/src/PosCloud.Api/wwwroot/
   ```
+- [ ] Telegram Mini App build — natija `telegram-miniapp/dist`, backend'da `/tg/` manzilida beriladi:
+  ```bash
+  cd telegram-miniapp && npm ci && npm run build
+  rm -rf ../backend/src/PosCloud.Api/wwwroot/tg && mkdir -p ../backend/src/PosCloud.Api/wwwroot/tg
+  cp -r dist/* ../backend/src/PosCloud.Api/wwwroot/tg/
+  ```
+  Env: `Telegram__MiniAppUrl=https://<domen>/tg/` (HTTPS shart), `Telegram__AdminPanelUrl=https://<domen>`.
 - [ ] Backend publish (wwwroot ham publish natijasiga kiradi):
   ```bash
   cd backend

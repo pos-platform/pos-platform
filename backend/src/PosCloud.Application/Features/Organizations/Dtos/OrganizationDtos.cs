@@ -13,6 +13,12 @@ public class OrganizationDto
     public string? Note { get; set; }
     public bool IsActive { get; set; }
     public BusinessType BusinessType { get; set; }
+
+    /// <summary>Do'kon yo'nalishi: Grocery (oziq-ovqat/umumiy) yoki Clothing (kiyim-kechak).</summary>
+    public StoreCategory StoreCategory { get; set; }
+
+    /// <summary>Telegram Mini App ruxsat etilganmi (OnlineStoreSettings'dan).</summary>
+    public bool TelegramMiniAppEnabled { get; set; }
     public bool AllowNegativeStock { get; set; }
     public DateTime CreatedAt { get; set; }
 
@@ -31,6 +37,7 @@ public class OrganizationDto
         Note = o.Note,
         IsActive = o.IsActive,
         BusinessType = o.BusinessType,
+        StoreCategory = o.StoreCategory,
         CreatedAt = o.CreatedAt,
         UserCount = userCount,
         LicensedCount = licensedCount
@@ -119,6 +126,7 @@ public class OrganizationDetailDto : OrganizationDto
             Note = o.Note,
             IsActive = o.IsActive,
             BusinessType = o.BusinessType,
+            StoreCategory = o.StoreCategory,
             AllowNegativeStock = o.AllowNegativeStock,
             CreatedAt = o.CreatedAt,
             UserCount = desktop.Count,
@@ -143,6 +151,12 @@ public class CreateOrganizationRequest
 
     /// <summary>Faoliyat turi — Do'kon (0) yoki Restoran (1).</summary>
     public BusinessType BusinessType { get; set; } = BusinessType.Store;
+
+    /// <summary>Do'kon yo'nalishi: Grocery (oziq-ovqat/umumiy) yoki Clothing (kiyim-kechak).</summary>
+    public StoreCategory StoreCategory { get; set; } = StoreCategory.Grocery;
+
+    /// <summary>Telegram Mini App ruxsat etilsinmi.</summary>
+    public bool TelegramMiniAppEnabled { get; set; }
 
     /// <summary>Tashkilotning bosh admin foydalanuvchisi (do'kon egasi).</summary>
     [Required]
@@ -269,6 +283,12 @@ public class UpdateOrganizationRequest
 
     public string? Note { get; set; }
     public BusinessType BusinessType { get; set; } = BusinessType.Store;
+
+    /// <summary>Do'kon yo'nalishi. null = o'zgarmaydi.</summary>
+    public StoreCategory? StoreCategory { get; set; }
+
+    /// <summary>Telegram Mini App ruxsati. null = o'zgarmaydi.</summary>
+    public bool? TelegramMiniAppEnabled { get; set; }
 
     /// <summary>Minusga sotish (qoldiq 0/manfiy tovar ham kassada sotiladi). null = o'zgarmaydi.</summary>
     public bool? AllowNegativeStock { get; set; }

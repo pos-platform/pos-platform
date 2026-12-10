@@ -67,19 +67,25 @@ public class SignalROnlineOrderNotifier : IOnlineOrderNotifier
     private readonly IHubContext<OrdersHub> _hub;
     private readonly OrderPushQueue _pushQueue;
     private readonly IShopPushQueue _shopPush;
+    private readonly PosCloud.Application.Features.Telegram.ITelegramOrderQueue _telegram;
     private readonly ILogger<SignalROnlineOrderNotifier> _logger;
 
     public SignalROnlineOrderNotifier(IHubContext<OrdersHub> hub, OrderPushQueue pushQueue, IShopPushQueue shopPush,
-        ILogger<SignalROnlineOrderNotifier> logger)
+        PosCloud.Application.Features.Telegram.ITelegramOrderQueue telegram, ILogger<SignalROnlineOrderNotifier> logger)
     {
         _hub = hub;
         _pushQueue = pushQueue;
         _shopPush = shopPush;
+        _telegram = telegram;
         _logger = logger;
     }
 
     public async Task OrderChangedAsync(OnlineOrder order, bool isNew, bool pushToCustomer, CancellationToken ct = default)
     {
+        // Telegram: yangi buyurtma — do'kon chatlariga; do'kon holatni o'zgartirdi — mijozga (bot ulangan bo'lsa).
+        if (isNew || (pushToCustomer && order.Status != OnlineOrderStatus.New))
+            _telegram.Enqueue(new PosCloud.Application.Features.Telegram.TelegramOrderEvent(order.Id, isNew));
+
         // Yangi buyurtma (mijozning o'zi yaratgan) uchun push yo'q.
         if (pushToCustomer && !isNew && order.Status != OnlineOrderStatus.New)
         {

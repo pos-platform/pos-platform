@@ -202,6 +202,7 @@ public class AuthService : IAuthService
             BranchName = user.Branch?.Name,
             BranchAddress = user.Branch?.Address,
             BusinessType = businessType,
+            StoreCategory = user.Organization?.StoreCategory ?? StoreCategory.Grocery,
             LicensedUntil = user.LicensedUntil,
             IsLifetime = user.IsLifetime,
             TerminalId = TerminalIdentity.Normalize(user.TerminalId),

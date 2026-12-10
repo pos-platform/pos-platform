@@ -18,17 +18,20 @@ public class OrganizationService : IOrganizationService
     private readonly IPasswordHasher _passwordHasher;
     private readonly IAuditService _audit;
     private readonly IRoleService _roleService;
+    private readonly OnlineStores.IOnlineStoreService _onlineStores;
 
     public OrganizationService(
         IApplicationDbContext db,
         IPasswordHasher passwordHasher,
         IAuditService audit,
-        IRoleService roleService)
+        IRoleService roleService,
+        OnlineStores.IOnlineStoreService onlineStores)
     {
         _db = db;
         _passwordHasher = passwordHasher;
         _audit = audit;
         _roleService = roleService;
+        _onlineStores = onlineStores;
     }
 
     private static DateTime Today => DateTime.UtcNow.Date;
@@ -65,10 +68,18 @@ public class OrganizationService : IOrganizationService
             })
             .ToListAsync(ct);
 
+        var telegramOrgIds = (await _db.OnlineStoreSettings.IgnoreQueryFilters().AsNoTracking()
+                .Where(s => s.TelegramMiniAppEnabled && s.OrganizationId != null && orgIds.Contains(s.OrganizationId!.Value))
+                .Select(s => s.OrganizationId!.Value)
+                .ToListAsync(ct))
+            .ToHashSet();
+
         var items = orgs.Select(o =>
         {
             var s = stats.FirstOrDefault(x => x.OrgId == o.Id);
-            return OrganizationDto.FromEntity(o, s?.Total ?? 0, s?.Licensed ?? 0);
+            var dto = OrganizationDto.FromEntity(o, s?.Total ?? 0, s?.Licensed ?? 0);
+            dto.TelegramMiniAppEnabled = telegramOrgIds.Contains(o.Id);
+            return dto;
         }).ToList();
 
         return new PagedResult<OrganizationDto>
@@ -90,8 +101,14 @@ public class OrganizationService : IOrganizationService
             .Where(u => u.OrganizationId == id)
             .ToListAsync(ct);
 
-        return OrganizationDetailDto.FromEntity(org, users, Today);
+        var detail = OrganizationDetailDto.FromEntity(org, users, Today);
+        detail.TelegramMiniAppEnabled = await TelegramEnabledAsync(id, ct);
+        return detail;
     }
+
+    private Task<bool> TelegramEnabledAsync(Guid orgId, CancellationToken ct) =>
+        _db.OnlineStoreSettings.IgnoreQueryFilters().AsNoTracking()
+            .AnyAsync(s => s.OrganizationId == orgId && s.TelegramMiniAppEnabled, ct);
 
     public async Task<OrganizationDto> CreateAsync(CreateOrganizationRequest request, CancellationToken ct = default)
     {
@@ -110,6 +127,7 @@ public class OrganizationService : IOrganizationService
             Stir = request.Stir?.Trim(),
             Note = request.Note?.Trim(),
             BusinessType = BusinessType.Store, // faqat do'kon
+            StoreCategory = request.StoreCategory,
             IsActive = true
         };
         _db.Organizations.Add(org);
@@ -147,9 +165,15 @@ public class OrganizationService : IOrganizationService
         _db.Users.Add(admin);
 
         await _db.SaveChangesAsync(ct);
-        await _audit.LogAsync("org.create", $"name={name}, admin={adminUsername}", organizationId: org.Id, ct: ct);
+        await _audit.LogAsync("org.create", $"name={name}, admin={adminUsername}, category={request.StoreCategory}",
+            organizationId: org.Id, ct: ct);
 
-        return OrganizationDto.FromEntity(org, userCount: 1, licensedCount: admin.LicensedUntil is not null ? 1 : 0);
+        if (request.TelegramMiniAppEnabled)
+            await _onlineStores.SetTelegramMiniAppAsync(org.Id, true, ct);
+
+        var dto = OrganizationDto.FromEntity(org, userCount: 1, licensedCount: admin.LicensedUntil is not null ? 1 : 0);
+        dto.TelegramMiniAppEnabled = request.TelegramMiniAppEnabled;
+        return dto;
     }
 
     public async Task<OrganizationDto> UpdateAsync(Guid id, UpdateOrganizationRequest request, CancellationToken ct = default)
@@ -161,7 +185,15 @@ public class OrganizationService : IOrganizationService
         org.Note = request.Note?.Trim();
         org.BusinessType = BusinessType.Store; // faqat do'kon
         if (request.AllowNegativeStock is bool neg) org.AllowNegativeStock = neg;
+        if (request.StoreCategory is { } category && category != org.StoreCategory)
+        {
+            await _audit.LogAsync("org.storeCategory", $"name={org.Name}, {org.StoreCategory} -> {category}",
+                organizationId: org.Id, ct: ct);
+            org.StoreCategory = category;
+        }
         await _db.SaveChangesAsync(ct);
+        if (request.TelegramMiniAppEnabled is bool tg)
+            await _onlineStores.SetTelegramMiniAppAsync(org.Id, tg, ct);
         return await ToDtoWithStats(org, ct);
     }
 
@@ -492,6 +524,8 @@ public class OrganizationService : IOrganizationService
             u => u.OrganizationId == org.Id
                  && u.Role != UserRole.Admin && u.Role != UserRole.SuperAdmin
                  && (u.IsLifetime || (u.LicensedUntil != null && u.LicensedUntil.Value.Date >= today)), ct);
-        return OrganizationDto.FromEntity(org, total, licensed);
+        var dto = OrganizationDto.FromEntity(org, total, licensed);
+        dto.TelegramMiniAppEnabled = await TelegramEnabledAsync(org.Id, ct);
+        return dto;
     }
 }

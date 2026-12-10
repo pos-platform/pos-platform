@@ -26,7 +26,13 @@ const savingStir = ref(false)
 
 // Yangi tashkilot modali
 const showOrgForm = ref(false)
-const orgForm = reactive({ name: '', phone: '', stir: '', note: '', adminUsername: '', adminPassword: '', storeCount: 1 })
+const orgForm = reactive({ name: '', phone: '', stir: '', note: '', adminUsername: '', adminPassword: '', storeCount: 1, storeCategory: 'Grocery', telegramMiniAppEnabled: false })
+
+// Do'kon yo'nalishi — mahsulot qo'shish formasi shunga qarab o'zgaradi.
+const STORE_CATEGORIES = [
+  { value: 'Grocery', label: "🛒 Oziq-ovqat / umumiy", hint: "Klassik forma: nom, narx, shtrix-kod, tarozi" },
+  { value: 'Clothing', label: '👕 Kiyim-kechak', hint: "Model + o'lcham/rang variantlari (har biri o'z qoldig'i bilan)" }
+]
 
 const STORE_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
@@ -156,6 +162,44 @@ async function toggleNegative(e) {
   }
 }
 
+// Tashkilot sozlamasini (yo'nalish / Telegram) saqlash — qolgan maydonlar o'zgarmaydi.
+const savingOrgOpts = ref(false)
+async function saveOrgOptions(patch, message) {
+  if (!selected.value) return
+  savingOrgOpts.value = true
+  err.value = ''
+  try {
+    await organizationsApi.update(selected.value.id, {
+      name: selected.value.name,
+      phone: selected.value.phone || null,
+      stir: selected.value.stir || null,
+      note: selected.value.note || null,
+      businessType: selected.value.businessType,
+      ...patch
+    })
+    notify(message)
+    await refreshSelected()
+    await load()
+  } catch (ex) {
+    err.value = errorMessage(ex)
+    await refreshSelected()
+  } finally {
+    savingOrgOpts.value = false
+  }
+}
+function changeCategory(e) {
+  const value = e.target.value
+  if (!confirm("Do'kon yo'nalishini o'zgartirasizmi? Mavjud mahsulotlar o'zgarmaydi, faqat yangi mahsulot formasi o'zgaradi.")) {
+    e.target.value = selected.value.storeCategory
+    return
+  }
+  saveOrgOptions({ storeCategory: value }, "Do'kon yo'nalishi saqlandi")
+}
+function toggleTelegram(e) {
+  const on = e.target.checked
+  saveOrgOptions({ telegramMiniAppEnabled: on }, on ? 'Telegram Mini App yoqildi' : "Telegram Mini App o'chirildi")
+}
+
 async function createOrg() {
   err.value = ''
   try {
@@ -167,10 +211,12 @@ async function createOrg() {
       adminUsername: orgForm.adminUsername.trim(),
       adminPassword: orgForm.adminPassword,
       licenseMonths: 0,
-      storeCount: Number(orgForm.storeCount) || 1
+      storeCount: Number(orgForm.storeCount) || 1,
+      storeCategory: orgForm.storeCategory,
+      telegramMiniAppEnabled: orgForm.telegramMiniAppEnabled
     })
     notify(`"${orgForm.name}" tashkiloti yaratildi`)
-    Object.assign(orgForm, { name: '', phone: '', stir: '', note: '', adminUsername: '', adminPassword: '', storeCount: 1 })
+    Object.assign(orgForm, { name: '', phone: '', stir: '', note: '', adminUsername: '', adminPassword: '', storeCount: 1, storeCategory: 'Grocery', telegramMiniAppEnabled: false })
     showOrgForm.value = false
     await load()
   } catch (e) {
@@ -444,6 +490,8 @@ onMounted(load)
               style="cursor:pointer" @click="openOrg(o)">
             <td>
               <strong>{{ o.name }}</strong>
+              <span class="org-tag">{{ o.storeCategory === 'Clothing' ? '👕 Kiyim' : '🛒 Oziq-ovqat' }}</span>
+              <span v-if="o.telegramMiniAppEnabled" class="org-tag org-tag-tg">✈️ Telegram</span>
               <span v-if="!o.isActive" class="pill pill-red" style="margin-left:6px">bloklangan</span>
             </td>
             <td class="muted">{{ o.phone || '—' }}</td>
@@ -502,6 +550,32 @@ onMounted(load)
             {{ savingStir ? '...' : 'Saqlash' }}
           </button>
         </div>
+      </div>
+
+      <!-- Do'kon yo'nalishi -->
+      <div class="panel-section">
+        <div class="panel-section-head">
+          <span class="panel-label">Do'kon yo'nalishi</span>
+        </div>
+        <select class="select" :value="selected.storeCategory || 'Grocery'" :disabled="savingOrgOpts" @change="changeCategory">
+          <option v-for="c in STORE_CATEGORIES" :key="c.value" :value="c.value">{{ c.label }}</option>
+        </select>
+        <p class="panel-hint">{{ STORE_CATEGORIES.find(c => c.value === (selected.storeCategory || 'Grocery'))?.hint }}</p>
+      </div>
+
+      <!-- Telegram Mini App -->
+      <div class="panel-section">
+        <div class="panel-section-head">
+          <span class="panel-label">Telegram Mini App</span>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" :checked="selected.telegramMiniAppEnabled" :disabled="savingOrgOpts" @change="toggleTelegram" />
+          <span>Do'kon Telegram'da Mini App orqali savdo qilsin</span>
+        </label>
+        <p class="panel-hint">
+          Yoqilgach do'kon admini "Online do'kon → Telegram Mini App" bo'limida botini ulaydi, logo, rasmlar va tavsifni joylaydi.
+          Buyurtmalar "Online buyurtmalar" oynasiga va do'kon ulagan Telegram chatiga tushadi.
+        </p>
       </div>
 
       <!-- Minusga sotish — qoldig'i 0/manfiy tovar ham kassada sotiladi -->
@@ -636,6 +710,18 @@ onMounted(load)
             </select>
           </div>
         </div>
+        <div class="muted" style="font-weight:600;font-size:13px;margin:10px 0 6px">Do'kon yo'nalishi *</div>
+        <div class="cat-choice">
+          <label v-for="c in STORE_CATEGORIES" :key="c.value" class="cat-option" :class="{ active: orgForm.storeCategory === c.value }">
+            <input v-model="orgForm.storeCategory" type="radio" :value="c.value" />
+            <span class="cat-title">{{ c.label }}</span>
+            <span class="cat-hint">{{ c.hint }}</span>
+          </label>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:10px">
+          <input v-model="orgForm.telegramMiniAppEnabled" type="checkbox" />
+          <span>Telegram Mini App bo'lsin (do'kon Telegram bot orqali sotadi)</span>
+        </label>
         <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
         <div class="muted" style="font-weight:600;font-size:13px;margin-bottom:6px">Bosh admin logini (Admin panel)</div>
         <div class="row">
@@ -833,6 +919,14 @@ onMounted(load)
 
 .alert-org-block { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
 .alert-org-name { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.org-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; background: var(--bg-soft, #f1f3f5); color: var(--text-muted, #666); vertical-align: middle; }
+.org-tag-tg { background: #e3f2fd; color: #1976d2; }
+.cat-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cat-option { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; }
+.cat-option input { display: none; }
+.cat-option.active { border-color: var(--primary, #2563eb); background: color-mix(in srgb, var(--primary, #2563eb) 6%, transparent); }
+.cat-title { font-weight: 600; font-size: 14px; }
+.cat-hint { font-size: 12px; color: var(--text-muted, #777); }
 .alert-user-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 0; border-top: 1px solid var(--border); }
 .alert-username { font-weight: 600; font-size: 13px; }
 .alert-status { font-size: 12px; font-weight: 600; }

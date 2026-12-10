@@ -23,13 +23,16 @@ export const useAuthStore = defineStore('auth', {
       permissions: saved.permissions || [],
       organizationId: saved.organizationId || null,
       organizationName: saved.organizationName || null,
-      licensedUntil: saved.licensedUntil || null
+      licensedUntil: saved.licensedUntil || null,
+      // Do'kon yo'nalishi: 'Grocery' | 'Clothing' — mahsulot formasi shunga qarab o'zgaradi.
+      storeCategory: saved.storeCategory || 'Grocery'
     }
   },
   getters: {
     isAuthenticated: (state) => !!state.token,
     isSuperAdmin: (state) => state.role === 'SuperAdmin',
     isAdmin: (state) => state.role === 'Admin',
+    isClothing: (state) => state.storeCategory === 'Clothing',
     hasPermission: (state) => (code) => {
       if (state.role === 'SuperAdmin') return true
       return state.permissions.includes(code)
@@ -47,6 +50,7 @@ export const useAuthStore = defineStore('auth', {
       this.organizationId = data.organizationId || null
       this.organizationName = data.organizationName || null
       this.licensedUntil = data.licensedUntil || null
+      this.storeCategory = data.storeCategory || 'Grocery'
       this.persist()
     },
     async changePassword(currentPassword, newPassword) {
@@ -64,7 +68,8 @@ export const useAuthStore = defineStore('auth', {
           permissions: this.permissions,
           organizationId: this.organizationId,
           organizationName: this.organizationName,
-          licensedUntil: this.licensedUntil
+          licensedUntil: this.licensedUntil,
+          storeCategory: this.storeCategory
         })
       )
     },
@@ -78,6 +83,7 @@ export const useAuthStore = defineStore('auth', {
       this.organizationId = null
       this.organizationName = null
       this.licensedUntil = null
+      this.storeCategory = 'Grocery'
       localStorage.removeItem(STORAGE_KEY)
     }
   }

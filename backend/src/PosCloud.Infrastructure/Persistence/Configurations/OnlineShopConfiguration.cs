@@ -16,6 +16,7 @@ public class ShopUserConfiguration : IEntityTypeConfiguration<ShopUser>
         builder.Property(u => u.LastName).HasMaxLength(100);
         builder.Property(u => u.Email).HasMaxLength(256);
         builder.Property(u => u.ReferralCode).HasMaxLength(8);
+        builder.HasIndex(u => u.TelegramUserId).IsUnique().HasFilter("\"TelegramUserId\" IS NOT NULL");
         builder.HasIndex(u => u.ReferralCode).IsUnique().HasFilter("\"ReferralCode\" IS NOT NULL");
     }
 }
@@ -173,6 +174,10 @@ public class OnlineStoreSettingsConfiguration : IEntityTypeConfiguration<OnlineS
         builder.Property(s => s.DisplayName).HasMaxLength(200);
         builder.Property(s => s.Description).HasMaxLength(1000);
         builder.Property(s => s.LogoUrl).HasMaxLength(500);
+        builder.Property(s => s.TelegramBotToken).HasMaxLength(100);
+        builder.Property(s => s.TelegramBotUsername).HasMaxLength(64);
+        builder.Property(s => s.TelegramNotifyChatIds).HasMaxLength(500);
+        builder.Property(s => s.CoverImageUrls).HasMaxLength(4000);
         builder.Property(s => s.Phone).HasMaxLength(20);
         builder.Property(s => s.TransferCardNumber).HasMaxLength(32);
         builder.Property(s => s.TransferCardHolder).HasMaxLength(200);

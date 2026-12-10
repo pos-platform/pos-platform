@@ -52,6 +52,9 @@ public class CreateShopOrderRequest : ShopOrderQuoteRequest
     /// <summary>Idempotentlik kaliti (ilova har yangi buyurtma uchun yaratadi). Shu kalit bilan buyurtma bo'lsa — o'sha qaytariladi.</summary>
     [MaxLength(64)]
     public string? ClientRequestId { get; set; }
+
+    /// <summary>Buyurtma manbasi: MobileApp (standart) yoki Telegram (Mini App).</summary>
+    public OrderChannel Channel { get; set; } = OrderChannel.MobileApp;
 }
 
 public class CancelShopOrderRequest
