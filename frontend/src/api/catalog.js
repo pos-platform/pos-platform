@@ -413,6 +413,7 @@ export const telegramStoreApi = {
   update: (payload) => http.put('/api/online-store/telegram', payload).then((r) => r.data),
   chats: () => http.get('/api/online-store/telegram/chats').then((r) => r.data),
   test: () => http.post('/api/online-store/telegram/test').then((r) => r.data),
+  channelPost: (payload) => http.post('/api/online-store/telegram/channel-post', payload),
   uploadImage: (file) => {
     const fd = new FormData()
     fd.append('file', file)

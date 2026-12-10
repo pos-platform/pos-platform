@@ -55,6 +55,8 @@ builder.Services.AddSingleton<PosCloud.Api.Background.TelegramOrderQueue>();
 builder.Services.AddSingleton<PosCloud.Application.Features.Telegram.ITelegramOrderQueue>(sp =>
     sp.GetRequiredService<PosCloud.Api.Background.TelegramOrderQueue>());
 builder.Services.AddHostedService<PosCloud.Api.Background.TelegramOrderDispatchService>();
+builder.Services.AddSingleton<ITelegramChatRegistry, PosCloud.Api.Background.TelegramChatRegistry>();
+builder.Services.AddHostedService<PosCloud.Api.Background.TelegramBotPollingService>();
 
 // Fon vazifa: eskirgan mijoz OTP va refresh tokenlarini tozalash.
 builder.Services.AddHostedService<PosCloud.Api.Background.ShopCleanupService>();

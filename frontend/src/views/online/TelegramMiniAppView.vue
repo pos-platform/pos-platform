@@ -28,6 +28,7 @@ const manualChat = ref('')
 const chats = ref(null) // null — hali qidirilmagan
 const chatsLoading = ref(false)
 const uploading = ref('')
+const post = reactive({ chatId: '', text: '', buttonText: '', directOpen: false, sending: false })
 
 const enabled = computed(() => !!s.value?.enabled)
 const step1Done = computed(() => !!s.value?.hasBotToken)
@@ -160,6 +161,25 @@ function moveCover(i, d) {
   ;[arr[i], arr[j]] = [arr[j], arr[i]]
 }
 
+async function sendChannelPost() {
+  err.value = ''
+  ok.value = ''
+  post.sending = true
+  try {
+    await telegramStoreApi.channelPost({
+      chatId: post.chatId.trim(),
+      text: post.text.trim() || null,
+      buttonText: post.buttonText.trim() || null,
+      directOpen: post.directOpen
+    })
+    ok.value = 'Post kanalga yuborildi ✅ Uni kanalda "Pin" qilib qo\'yishni unutmang.'
+  } catch (e) {
+    err.value = errorMessage(e)
+  } finally {
+    post.sending = false
+  }
+}
+
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); ok.value = 'Nusxalandi' } catch { /* */ }
 }
@@ -194,12 +214,12 @@ onMounted(load)
           <span :class="{ done: step2Done }">2. Buyurtma chati</span>
           <span :class="{ done: step3Done }">3. Ko'rinish</span>
         </div>
-        <div v-if="s.botLink" class="tg-link">
+        <div v-if="s.startLink" class="tg-link">
           <div>
             <div class="muted" style="font-size:12px">Mijozlar uchun havola (kanal, Instagram, bio'ga qo'ying):</div>
-            <a :href="s.botLink" target="_blank" rel="noopener"><b>{{ s.botLink }}</b></a>
+            <a :href="s.startLink" target="_blank" rel="noopener"><b>{{ s.startLink }}</b></a>
           </div>
-          <button class="btn btn-sm btn-outline" @click="copy(s.botLink)">Nusxalash</button>
+          <button class="btn btn-sm btn-outline" @click="copy(s.startLink)">Nusxalash</button>
         </div>
         <p v-if="s.hasBotToken && !s.miniAppUrl" class="tg-warn">
           ⚠️ Server sozlamasida <code>Telegram:MiniAppUrl</code> berilmagan — bot menyusidagi "Do'kon" tugmasi o'rnatilmadi.
@@ -305,10 +325,47 @@ onMounted(load)
         </div>
       </div>
 
+      <!-- 4. Kanal -->
+      <div class="card" :class="{ 'tg-locked': !s.hasBotToken }">
+        <h3 class="tg-h">4. Telegram kanalga ulash</h3>
+        <p class="muted" style="margin-top:0">
+          Kanal obunachilari bitta tugma bilan do'konni ochishi uchun kanalga <b>"🛍 Do'konni ochish"</b> tugmali post joylang va uni <b>pin</b> qiling.
+        </p>
+        <ol class="tg-howto">
+          <li>Kanal → <b>Administratorlar</b> → <b>Administrator qo'shish</b> → <b>@{{ s.botUsername || 'bot' }}</b> ni tanlang, faqat <b>"Xabar joylash"</b> huquqini qoldiring.</li>
+          <li>Pastda kanal manzilini yozib, "Postni yuborish"ni bosing. Keyin kanalda postni pin qiling.</li>
+          <li>Kanal ma'lumotidagi (bio) havolani ham <code>{{ s.startLink || 't.me/bot?start=shop' }}</code> ga almashtiring.</li>
+        </ol>
+        <div class="tg-row">
+          <div class="field"><label>Kanal</label><input v-model="post.chatId" class="input" placeholder="@saya_kids_uzb" /></div>
+          <div class="field"><label>Tugma matni</label><input v-model="post.buttonText" class="input" maxlength="40" placeholder="🛍 Do'konni ochish" /></div>
+        </div>
+        <div class="field"><label>Post matni (bo'sh — standart matn)</label><textarea v-model="post.text" class="input" rows="3" placeholder="🛍 Endi Telegram ichida onlayn do'kon! Kiyimlarni ko'ring va bir necha bosishda buyurtma bering 👇" /></div>
+        <label class="tg-chat" style="margin:6px 0 10px">
+          <input v-model="post.directOpen" type="checkbox" />
+          <span>Tugma do'konni <b>darhol</b> ochsin (BotFather'da "Main Mini App" yoqilgan bo'lsa — pastga qarang)</span>
+        </label>
+        <button class="btn" :disabled="post.sending || !post.chatId.trim() || !s.hasBotToken" @click="sendChannelPost">{{ post.sending ? 'Yuborilmoqda...' : '📢 Postni yuborish' }}</button>
+
+        <details style="margin-top:14px">
+          <summary style="cursor:pointer"><b>Ixtiyoriy:</b> do'kon bot chatisiz, to'g'ridan-to'g'ri ochilsin (BotFather)</summary>
+          <ol class="tg-howto" style="margin-top:8px">
+            <li><a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> → <code>/mybots</code> → <b>@{{ s.botUsername || 'bot' }}</b> → <b>Bot Settings</b> → <b>Configure Mini App</b> → <b>Enable Mini App</b>.</li>
+            <li>URL so'raganda shuni yuboring:
+              <div class="tg-inline" style="margin-top:4px">
+                <code style="word-break:break-all">{{ s.miniAppUrl }}</code>
+                <button v-if="s.miniAppUrl" class="btn btn-xs btn-outline" @click="copy(s.miniAppUrl)">Nusxalash</button>
+              </div>
+            </li>
+            <li>Shundan keyin bot profilida <b>"Open App"</b> tugmasi chiqadi va <code>{{ s.directAppLink }}</code> havolasi do'konni darhol ochadi — yuqoridagi belgini yoqib post yuborishingiz mumkin.</li>
+          </ol>
+        </details>
+      </div>
+
       <div class="card tg-info">
         <h3 class="tg-h">Qanday ishlaydi?</h3>
         <ul>
-          <li>Mijoz botni ochadi → pastdagi <b>"🛍 Do'kon"</b> tugmasi Mini App'ni ochadi.</li>
+          <li>Mijoz botni ochadi → pastdagi <b>"🛍 Do'kon"</b> tugmasi Mini App'ni ochadi. <code>/start</code> yozsa — bot "Do'konni ochish" tugmasi bilan javob beradi.</li>
           <li>Birinchi marta telefon raqamini bir bosishda yuboradi (SMS kodsiz).</li>
           <li>Katalog — "Mahsulotlar"dagi <b>Online'da ko'rsatilsin</b> belgilangan, qoldig'i bor tovarlar. Kiyimlarda o'lcham/rang tanlanadi.</li>
           <li>Buyurtma <b>"Online buyurtmalar"</b> oynasiga <span class="tg-pill">✈️ Telegram</span> belgisi bilan tushadi va yuqoridagi chatlarga xabar keladi.</li>

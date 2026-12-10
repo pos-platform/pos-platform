@@ -61,18 +61,41 @@ public class TelegramBotApi : ITelegramBotApi
 
         foreach (var update in updates)
         {
-            var chat = (update?["message"] ?? update?["my_chat_member"] ?? update?["channel_post"])?["chat"];
-            if (chat is null) continue;
-            var id = chat["id"]?.GetValue<long>() ?? 0;
-            if (id == 0) continue;
-            var type = chat["type"]?.GetValue<string>() ?? "private";
-            var title = chat["title"]?.GetValue<string>()
-                        ?? string.Join(' ', new[] { chat["first_name"]?.GetValue<string>(), chat["last_name"]?.GetValue<string>() }
-                            .Where(s => !string.IsNullOrWhiteSpace(s)));
-            if (chat["username"]?.GetValue<string>() is { Length: > 0 } un) title = $"{title} (@{un})".Trim();
-            chats[id] = new TelegramChatInfo(id, title, type);
+            if (ParseUpdate(update) is { Chat: { } chat }) chats[chat.Id] = chat;
         }
         return chats.Values.ToList();
+    }
+
+    public async Task<IReadOnlyList<TelegramUpdate>?> GetUpdatesAsync(string botToken, long offset, CancellationToken ct = default)
+    {
+        var body = new JsonObject
+        {
+            ["offset"] = offset,
+            ["limit"] = 100,
+            ["timeout"] = 0,
+            ["allowed_updates"] = new JsonArray("message", "channel_post", "my_chat_member")
+        };
+        if (await CallAsync(botToken, "getUpdates", body, ct) is not JsonArray updates) return null;
+        return updates.Select(ParseUpdate).OfType<TelegramUpdate>().ToList();
+    }
+
+    private static TelegramUpdate? ParseUpdate(JsonNode? update)
+    {
+        if (update is null) return null;
+        var updateId = update["update_id"]?.GetValue<long>() ?? 0;
+        var message = update["message"] ?? update["channel_post"];
+        var chat = (message ?? update["my_chat_member"])?["chat"];
+        var text = message?["text"]?.GetValue<string>();
+        if (chat is null) return new TelegramUpdate(updateId, null, text);
+
+        var id = chat["id"]?.GetValue<long>() ?? 0;
+        if (id == 0) return new TelegramUpdate(updateId, null, text);
+        var type = chat["type"]?.GetValue<string>() ?? "private";
+        var title = chat["title"]?.GetValue<string>()
+                    ?? string.Join(' ', new[] { chat["first_name"]?.GetValue<string>(), chat["last_name"]?.GetValue<string>() }
+                        .Where(s => !string.IsNullOrWhiteSpace(s)));
+        if (chat["username"]?.GetValue<string>() is { Length: > 0 } un) title = $"{title} (@{un})".Trim();
+        return new TelegramUpdate(updateId, new TelegramChatInfo(id, title, type), text);
     }
 
     public async Task<bool> SetMenuButtonAsync(string botToken, string text, string webAppUrl, CancellationToken ct = default)

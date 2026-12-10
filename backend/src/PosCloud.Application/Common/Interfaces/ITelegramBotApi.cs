@@ -6,6 +6,9 @@ public sealed record TelegramBotInfo(long Id, string Username, string FirstName)
 /// <summary>Botga yozgan chat (getUpdates'dan).</summary>
 public sealed record TelegramChatInfo(long Id, string Title, string Type);
 
+/// <summary>Botga kelgan yangilanish (getUpdates): kim yozdi va nima yozdi.</summary>
+public sealed record TelegramUpdate(long UpdateId, TelegramChatInfo? Chat, string? Text);
+
 /// <summary>Xabar ostidagi tugma: oddiy havola yoki Mini App (faqat shaxsiy chatda).</summary>
 public sealed record TelegramButton(string Text, string Url, bool IsWebApp = false);
 
@@ -27,6 +30,19 @@ public interface ITelegramBotApi
 
     /// <summary>Bot menyusidagi tugma — Mini App'ni ochadi (barcha foydalanuvchilar uchun).</summary>
     Task<bool> SetMenuButtonAsync(string botToken, string text, string webAppUrl, CancellationToken ct = default);
+
+    /// <summary>Yangi yangilanishlar (offset — oxirgi qayta ishlangan update_id + 1). Xato bo'lsa null.</summary>
+    Task<IReadOnlyList<TelegramUpdate>?> GetUpdatesAsync(string botToken, long offset, CancellationToken ct = default);
+}
+
+/// <summary>
+/// Bot polling xizmati ko'rgan chatlar (xotirada). getUpdates navbatini polling o'qib bo'lgani uchun
+/// "Chatlarni topish" shu ro'yxatdan foydalanadi.
+/// </summary>
+public interface ITelegramChatRegistry
+{
+    void Remember(string botToken, TelegramChatInfo chat);
+    IReadOnlyList<TelegramChatInfo> Get(string botToken);
 }
 
 /// <summary>Telegram sozlamalari (appsettings: Telegram:MiniAppUrl, Telegram:AdminPanelUrl).</summary>

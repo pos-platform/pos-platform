@@ -20,6 +20,9 @@ public interface ITelegramStoreService
 
     /// <summary>Mini App havolasi: {MiniAppUrl}?store={slug}. Sozlanmagan bo'lsa null.</summary>
     string? BuildMiniAppUrl(string? slug);
+
+    /// <summary>Kanal yoki guruhga "Do'konni ochish" tugmali post (bot u yerda admin bo'lishi kerak).</summary>
+    Task SendChannelPostAsync(TelegramChannelPostRequest request, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -37,13 +40,16 @@ public class TelegramStoreService : ITelegramStoreService
     private readonly ICurrentUser _currentUser;
     private readonly ITelegramBotApi _bot;
     private readonly ITelegramConfig _config;
+    private readonly ITelegramChatRegistry _chatRegistry;
 
-    public TelegramStoreService(IApplicationDbContext db, ICurrentUser currentUser, ITelegramBotApi bot, ITelegramConfig config)
+    public TelegramStoreService(IApplicationDbContext db, ICurrentUser currentUser, ITelegramBotApi bot, ITelegramConfig config,
+        ITelegramChatRegistry chatRegistry)
     {
         _db = db;
         _currentUser = currentUser;
         _bot = bot;
         _config = config;
+        _chatRegistry = chatRegistry;
     }
 
     public async Task<TelegramStoreSettingsDto> GetMineAsync(CancellationToken ct = default)
@@ -124,7 +130,10 @@ public class TelegramStoreService : ITelegramStoreService
             throw new ValidationException("Avval bot tokenini saqlang.");
 
         var connected = SplitChatIds(settings.TelegramNotifyChatIds).ToHashSet();
-        var chats = await _bot.GetRecentChatsAsync(token, ct);
+        // Polling xizmati yangilanishlarni o'qib bo'lgan bo'ladi — u ko'rgan chatlar + hali o'qilmaganlari.
+        var chats = _chatRegistry.Get(token)
+            .Concat(await _bot.GetRecentChatsAsync(token, ct))
+            .GroupBy(c => c.Id).Select(g => g.Last()).ToList();
         return chats.Select(c => new TelegramChatCandidateDto
         {
             Id = c.Id.ToString(),
@@ -154,13 +163,50 @@ public class TelegramStoreService : ITelegramStoreService
         return result;
     }
 
-    public string? BuildMiniAppUrl(string? slug)
+    public async Task SendChannelPostAsync(TelegramChannelPostRequest r, CancellationToken ct = default)
     {
-        var baseUrl = _config.MiniAppUrl?.Trim();
+        var (org, settings) = await LoadAsync(ct);
+        if (settings is null || !settings.TelegramMiniAppEnabled)
+            throw new ValidationException("Telegram Mini App bu tashkilot uchun yoqilmagan.");
+        if (settings.TelegramBotToken is not { } token || settings.TelegramBotUsername is not { Length: > 0 } username)
+            throw new ValidationException("Avval bot tokenini saqlang.");
+
+        var chatId = (r.ChatId ?? string.Empty).Trim();
+        if (chatId.StartsWith("https://t.me/", StringComparison.OrdinalIgnoreCase)) chatId = "@" + chatId[13..].Trim('/');
+        else if (chatId.StartsWith("t.me/", StringComparison.OrdinalIgnoreCase)) chatId = "@" + chatId[5..].Trim('/');
+        if (!ChatIdRegex.IsMatch(chatId))
+            throw new ValidationException("Kanal manzili noto'g'ri. Masalan: @saya_kids_uzb");
+
+        var name = TelegramText.Escape(settings.DisplayName ?? org.Name);
+        var text = string.IsNullOrWhiteSpace(r.Text)
+            ? $"🛍 <b>{name}</b> — endi Telegram ichida onlayn do'kon!\n\nKiyimlarni ko'ring, o'lcham va rangni tanlang, bir necha bosishda buyurtma bering 👇"
+            : TelegramText.Escape(r.Text.Trim());
+        if (text.Length > 3500) throw new ValidationException("Matn juda uzun.");
+
+        var buttonText = string.IsNullOrWhiteSpace(r.ButtonText) ? "🛍 Do'konni ochish" : r.ButtonText.Trim();
+        if (buttonText.Length > 40) throw new ValidationException("Tugma matni 40 belgidan oshmasin.");
+
+        var link = r.DirectOpen ? DirectAppLink(username) : StartLink(username);
+        if (!await _bot.SendMessageAsync(token, chatId, text, new TelegramButton(buttonText, link), ct))
+            throw new ValidationException(
+                $"Post yuborilmadi. Botni (@{username}) kanalga administrator qilib qo'shing va \"Xabar joylash\" huquqini bering.");
+    }
+
+    public string? BuildMiniAppUrl(string? slug) => BuildMiniAppUrl(_config.MiniAppUrl, slug);
+
+    public static string? BuildMiniAppUrl(string? miniAppUrl, string? slug)
+    {
+        var baseUrl = miniAppUrl?.Trim();
         if (string.IsNullOrEmpty(baseUrl) || string.IsNullOrEmpty(slug)) return null;
         var sep = baseUrl.Contains('?') ? '&' : '?';
         return $"{baseUrl}{sep}store={Uri.EscapeDataString(slug)}";
     }
+
+    /// <summary>Botni ochadi; "Start" bosilganda bot "Do'konni ochish" tugmasini yuboradi. Har doim ishlaydi.</summary>
+    public static string StartLink(string botUsername) => $"https://t.me/{botUsername}?start=shop";
+
+    /// <summary>Mini App'ni to'g'ridan-to'g'ri ochadi — BotFather'da "Main Mini App" yoqilgan bo'lishi kerak.</summary>
+    public static string DirectAppLink(string botUsername) => $"https://t.me/{botUsername}?startapp=shop";
 
     internal static IEnumerable<string> SplitChatIds(string? raw) =>
         (raw ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -190,6 +236,8 @@ public class TelegramStoreService : ITelegramStoreService
             BotTokenHint = token is { Length: > 4 } ? "…" + token[^4..] : null,
             BotUsername = s?.TelegramBotUsername,
             BotLink = s?.TelegramBotUsername is { Length: > 0 } u ? $"https://t.me/{u}" : null,
+            StartLink = s?.TelegramBotUsername is { Length: > 0 } u2 ? StartLink(u2) : null,
+            DirectAppLink = s?.TelegramBotUsername is { Length: > 0 } u3 ? DirectAppLink(u3) : null,
             NotifyChatIds = SplitChatIds(s?.TelegramNotifyChatIds).ToList(),
             DisplayName = s?.DisplayName,
             Description = s?.Description,

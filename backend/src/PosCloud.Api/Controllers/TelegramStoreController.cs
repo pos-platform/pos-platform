@@ -50,6 +50,15 @@ public class TelegramStoreController : ControllerBase
     public async Task<ActionResult<TelegramTestResultDto>> SendTest(CancellationToken ct) =>
         Ok(await _service.SendTestAsync(ct));
 
+    /// <summary>Kanal/guruhga "Do'konni ochish" tugmali post yuboradi.</summary>
+    [HttpPost("channel-post")]
+    [HasPermission(Permissions.SettingsManage)]
+    public async Task<IActionResult> SendChannelPost(TelegramChannelPostRequest request, CancellationToken ct)
+    {
+        await _service.SendChannelPostAsync(request, ct);
+        return NoContent();
+    }
+
     /// <summary>Logo yoki do'kon rasmini yuklaydi (5 MB gacha) va URL qaytaradi.</summary>
     [HttpPost("image")]
     [HasPermission(Permissions.SettingsManage)]

@@ -25,6 +25,12 @@ public class TelegramStoreSettingsDto
     /// <summary>Mijozlar uchun havola: https://t.me/{bot}.</summary>
     public string? BotLink { get; set; }
 
+    /// <summary>t.me/bot?start=shop — kanal/Instagram uchun (har doim ishlaydi).</summary>
+    public string? StartLink { get; set; }
+
+    /// <summary>t.me/bot?startapp=shop — Mini App darhol ochiladi (BotFather'da Main Mini App yoqilganda).</summary>
+    public string? DirectAppLink { get; set; }
+
     public List<string> NotifyChatIds { get; set; } = new();
 
     // Do'kon ko'rinishi (Mini App'da chiqadi; mobil ilova bilan umumiy maydonlar).
@@ -66,6 +72,24 @@ public class UpdateTelegramStoreRequest
 
     [MaxLength(33)]
     public string? SupportTelegram { get; set; }
+}
+
+/// <summary>Kanalga "Do'konni ochish" tugmali post.</summary>
+public class TelegramChannelPostRequest
+{
+    /// <summary>@kanal, t.me/kanal yoki -100... ID.</summary>
+    [MaxLength(100)]
+    public string? ChatId { get; set; }
+
+    /// <summary>Bo'sh — standart matn.</summary>
+    [MaxLength(3000)]
+    public string? Text { get; set; }
+
+    [MaxLength(40)]
+    public string? ButtonText { get; set; }
+
+    /// <summary>true — t.me/bot?startapp (Mini App darhol ochiladi; BotFather'da Main Mini App kerak).</summary>
+    public bool DirectOpen { get; set; }
 }
 
 /// <summary>"Chatni ulash": botga /start yozgan chatlar ro'yxati.</summary>
