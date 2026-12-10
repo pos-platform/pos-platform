@@ -834,7 +834,7 @@ async function submit() {
   try {
     const payload = {
       name: form.name.trim(),
-      mxikCode: form.mxikCode.trim() || '00000000',
+      mxikCode: form.mxikCode.trim() || (isClothing.value ? '' : '00000000'),
       barcode: form.barcode?.trim() || null,
       description: form.description?.trim() || null,
       costPrice: Number(form.costPrice) || 0,
@@ -1052,10 +1052,7 @@ function printBarcode(product) {
       -->
       <button class="btn btn-ghost btn-sm" @click="exportFenixTxt"><AppIcon name="download" :size="15" />Eksport (.txt)</button>
       <button class="btn btn-ghost btn-sm" @click="exportExcel"><AppIcon name="sheet" :size="15" />Excel</button>
-      <template v-if="isClothing">
-        <button class="btn btn-outline" @click="openCreate">+ Oddiy mahsulot</button>
-        <button class="btn" @click="openModelCreate">+ Model qo'shish (o'lcham/rang)</button>
-      </template>
+      <button v-if="isClothing" class="btn" @click="openModelCreate">+ Model qo'shish (o'lcham/rang)</button>
       <button v-else class="btn" @click="openCreate">+ Mahsulot qo'shish</button>
       <input ref="importInput" type="file" accept=".xlsx" style="display:none" @change="onImportFile" />
       <input ref="txtImportInput" type="file" accept=".txt,.csv,.tsv" style="display:none" @change="onImportFile" />
@@ -1534,7 +1531,7 @@ function printBarcode(product) {
               <div class="pm-row2">
                 <div class="field">
                   <label>MXIK (ИКПУ)</label>
-                  <input v-model="form.mxikCode" class="input" placeholder="Soliq uchun majburiy" />
+                  <input v-model="form.mxikCode" class="input" :placeholder="isClothing ? 'Ixtiyoriy (fiskal chek uchun)' : 'Soliq uchun majburiy'" />
                 </div>
                 <div class="field">
                   <label>Komitent STIR / JSHSHIR</label>

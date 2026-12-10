@@ -226,7 +226,9 @@ public class ProductService : IProductService
             Name = dto.Name.Trim(),
             ProductType = dto.ProductType,
             PrepMinutes = dto.PrepMinutes,
-            MxikCode = Mxik.Require(dto.MxikCode, dto.Name.Trim()),
+            MxikCode = await IsClothingStoreAsync(cancellationToken)
+                ? Mxik.Optional(dto.MxikCode, dto.Name.Trim())
+                : Mxik.Require(dto.MxikCode, dto.Name.Trim()),
             Barcode = string.IsNullOrWhiteSpace(dto.Barcode) ? null : dto.Barcode.Trim(),
             CostPrice = dto.CostPrice,
             Price = dto.Price,
@@ -446,7 +448,9 @@ public class ProductService : IProductService
         product.Name = dto.Name.Trim();
         product.ProductType = dto.ProductType;
         product.PrepMinutes = dto.PrepMinutes;
-        product.MxikCode = Mxik.Require(dto.MxikCode, dto.Name.Trim());
+        product.MxikCode = await IsClothingStoreAsync(cancellationToken)
+            ? Mxik.Optional(dto.MxikCode, dto.Name.Trim())
+            : Mxik.Require(dto.MxikCode, dto.Name.Trim());
         // To'g'ri MXIK saqlandi — taklif endi kerak emas.
         product.MxikSuggestion = null;
         product.MxikSuggestionSource = null;
@@ -793,6 +797,12 @@ public class ProductService : IProductService
     /// <summary>Yangi qoldiq yozuvi + "Initial" harakati (mahsulot yaratish / import).</summary>
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+    /// <summary>Kiyim-kechak do'konida MXIK ixtiyoriy (oziq-ovqatda majburiy).</summary>
+    private Task<bool> IsClothingStoreAsync(CancellationToken ct) =>
+        _currentUser.OrganizationId is { } orgId
+            ? _db.Organizations.AnyAsync(o => o.Id == orgId && o.StoreCategory == StoreCategory.Clothing, ct)
+            : Task.FromResult(false);
+
     /// <summary>"Ko'ylak Bella" + "92" + "Pushti" → "Ko'ylak Bella 92 Pushti" (kassa va chekda shu nom chiqadi).</summary>
     internal static string VariantName(string model, string? size, string? color) =>
         string.Join(' ', new[] { model.Trim(), Clean(size), Clean(color) }.Where(x => !string.IsNullOrEmpty(x)));
@@ -869,7 +879,7 @@ public class ProductService : IProductService
             {
                 Name = name,
                 ProductType = ProductType.Good,
-                MxikCode = Mxik.Require(request.MxikCode, name),
+                MxikCode = Mxik.Optional(request.MxikCode, name),
                 Barcode = barcode,
                 CostPrice = request.CostPrice,
                 Price = v.Input.Price ?? request.Price,

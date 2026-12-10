@@ -132,7 +132,7 @@ async function saveVariants() {
   error.value = ''
   if (!model.modelName.trim()) { error.value = 'Model nomini kiriting'; return }
   if (!model.categoryId) { error.value = 'Kategoriyani tanlang'; return }
-  if (!/^\d{17}$/.test(model.mxikCode.trim())) { error.value = "MXIK (ИКПУ) kodi 17 ta raqam bo'lishi kerak (tasnif.soliq.uz)"; return }
+  if (model.mxikCode.trim() && !/^\d{17}$/.test(model.mxikCode.trim())) { error.value = "MXIK (ИКПУ) kodi 17 ta raqam bo'lishi kerak (tasnif.soliq.uz) yoki bo'sh qoldiring"; return }
   if (newCombos.value.length === 0) { error.value = "Kamida bitta yangi o'lcham yoki rang qo'shing"; return }
   const totalQty = newCombos.value.reduce((s, c) => s + (Number(grid[c.key]?.quantity) || 0), 0)
   if (totalQty > 0 && !model.branchId && props.stores.length > 1) { error.value = "Qoldiq kiritish uchun do'kon tanlang"; return }
@@ -239,8 +239,8 @@ function fmt(n) { return Number(n || 0).toLocaleString('ru-RU') }
               </div>
             </div>
             <div v-if="!isEdit || tab === 'variants'" class="field">
-              <label>MXIK (ИКПУ) <span class="req-star">*</span></label>
-              <input v-model="model.mxikCode" class="input" inputmode="numeric" maxlength="17" placeholder="17 raqam — tasnif.soliq.uz" />
+              <label>MXIK (ИКПУ) <span class="muted" style="font-weight:400">(ixtiyoriy)</span></label>
+              <input v-model="model.mxikCode" class="input" inputmode="numeric" maxlength="17" placeholder="17 raqam — tasnif.soliq.uz (fiskal chek uchun)" />
             </div>
             <div class="row">
               <div class="field"><label>Tannarx</label><input v-model="model.costPrice" type="number" min="0" class="input" /></div>

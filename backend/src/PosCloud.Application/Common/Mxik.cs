@@ -25,4 +25,8 @@ public static class Mxik
                 $"(tasnif.soliq.uz dan oling). Kiritilgan: '{trimmed}'.");
         return trimmed;
     }
+
+    /// <summary>Ixtiyoriy MXIK: bo'sh bo'lsa "" (chekka kod tushmaydi), kiritilgan bo'lsa — 17 raqam tekshiriladi.</summary>
+    public static string Optional(string? code, string productName) =>
+        string.IsNullOrWhiteSpace(code) ? string.Empty : Require(code, productName);
 }
