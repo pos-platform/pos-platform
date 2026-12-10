@@ -10,6 +10,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       agent: ${{ steps.filter.outputs.agent }}
       desktop: ${{ steps.filter.outputs.desktop }}
+      miniapp: ${{ steps.filter.outputs.miniapp }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -24,6 +25,9 @@ jobs:
               - 'agent/**'
             desktop:
               - 'desktop/**'
+            miniapp:
+              - 'telegram-miniapp/**'
+              - '.github/workflows/deploy.yaml'
   release-desktop:
     # desktop/ o'zgarsa: versiya avtomatik oshadi, Velopack paket yasaladi va serverga yuklanadi.
     # Kassalarda ⚙ chiqadi, kassir Sozlamalar → "Yangilash" ni bosadi.
@@ -116,6 +120,32 @@ jobs:
           name: frontend-dist
           path: frontend/dist
           retention-days: 1
+  build-miniapp:
+    # Telegram Mini App (do'kon ichidagi mini ilova) — https://poscloud.uz/tg/ da xizmat qiladi
+    needs: changes
+    if: needs.changes.outputs.miniapp == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: telegram-miniapp/package-lock.json
+      - name: Install deps
+        working-directory: telegram-miniapp
+        run: npm ci
+      - name: Build mini app
+        working-directory: telegram-miniapp
+        env:
+          VITE_API_BASE: ''
+        run: npm run build
+      - name: Upload mini app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: miniapp-dist
+          path: telegram-miniapp/dist
+          retention-days: 1
   build-backend:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
@@ -170,8 +200,8 @@ jobs:
           path: agent/PosCloud.Agent/PosCloud-Agent.zip
           retention-days: 30
   deploy:
-    needs: [changes, build-frontend, build-backend]
-    if: always() && (needs.build-frontend.result == 'success' || needs.build-backend.result == 'success')
+    needs: [changes, build-frontend, build-backend, build-miniapp]
+    if: always() && (needs.build-frontend.result == 'success' || needs.build-backend.result == 'success' || needs.build-miniapp.result == 'success')
     runs-on: ubuntu-latest
     steps:
       - name: Setup SSH
@@ -192,6 +222,12 @@ jobs:
         with:
           name: backend-publish
           path: backend-publish
+      - name: Download mini app artifact
+        if: needs.changes.outputs.miniapp == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: miniapp-dist
+          path: miniapp-dist
       - name: Deploy backend (and merge frontend if changed)
         if: needs.changes.outputs.backend == 'true'
         run: |
@@ -204,7 +240,7 @@ jobs:
             # Frontend o'zgarmagan — serverdagi wwwroot'ga tegmaymiz
             EXTRA_EXCLUDE="--exclude wwwroot"
           fi
-          rsync -az --delete --exclude 'wwwroot/uploads' --exclude 'updates' $EXTRA_EXCLUDE \
+          rsync -az --delete --exclude 'wwwroot/uploads' --exclude 'wwwroot/tg' --exclude 'updates' $EXTRA_EXCLUDE \
             -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no" \
             backend-publish/ \
             ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/opt/posplatform/
@@ -214,13 +250,26 @@ jobs:
       - name: Deploy frontend only (backend unchanged)
         if: needs.changes.outputs.backend == 'false' && needs.changes.outputs.frontend == 'true'
         run: |
-          rsync -az --delete --exclude 'uploads' \
+          rsync -az --delete --exclude 'uploads' --exclude 'tg' \
             -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no" \
             frontend-dist/ \
             ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/opt/posplatform/wwwroot/
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
             ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
             "sudo mkdir -p /opt/posplatform/wwwroot/uploads && sudo chown -R posplatform:posplatform /opt/posplatform/wwwroot && sudo systemctl restart posplatform"
+      - name: Deploy Telegram Mini App (/tg/)
+        if: needs.changes.outputs.miniapp == 'true'
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+            "sudo mkdir -p /opt/posplatform/wwwroot/tg && sudo chown -R \$(id -un) /opt/posplatform/wwwroot/tg"
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no" \
+            miniapp-dist/ \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/opt/posplatform/wwwroot/tg/
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+            "sudo chown -R posplatform:posplatform /opt/posplatform/wwwroot/tg"
       - name: Health check
         run: |
           sleep 3
