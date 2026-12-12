@@ -192,14 +192,16 @@ public class TelegramStoreService : ITelegramStoreService
                 $"Post yuborilmadi. Botni (@{username}) kanalga administrator qilib qo'shing va \"Xabar joylash\" huquqini bering.");
     }
 
-    public string? BuildMiniAppUrl(string? slug) => BuildMiniAppUrl(_config.MiniAppUrl, slug);
+    /// <summary>Bot tugmalari uchun — versiya bilan (keshni chetlab o'tadi).</summary>
+    public string? BuildMiniAppUrl(string? slug) => BuildMiniAppUrl(_config.MiniAppUrl, slug, _config.MiniAppVersion);
 
-    public static string? BuildMiniAppUrl(string? miniAppUrl, string? slug)
+    public static string? BuildMiniAppUrl(string? miniAppUrl, string? slug, string? version = null)
     {
         var baseUrl = miniAppUrl?.Trim();
         if (string.IsNullOrEmpty(baseUrl) || string.IsNullOrEmpty(slug)) return null;
         var sep = baseUrl.Contains('?') ? '&' : '?';
-        return $"{baseUrl}{sep}store={Uri.EscapeDataString(slug)}";
+        var url = $"{baseUrl}{sep}store={Uri.EscapeDataString(slug)}";
+        return string.IsNullOrEmpty(version) ? url : $"{url}&v={version}";
     }
 
     /// <summary>Botni ochadi; "Start" bosilganda bot "Do'konni ochish" tugmasini yuboradi. Har doim ishlaydi.</summary>
@@ -231,7 +233,8 @@ public class TelegramStoreService : ITelegramStoreService
             Enabled = s?.TelegramMiniAppEnabled ?? false,
             StoreCategory = org.StoreCategory,
             Slug = s?.Slug,
-            MiniAppUrl = BuildMiniAppUrl(s?.Slug),
+            // BotFather'ga beriladigan doimiy manzil (versiyasiz).
+            MiniAppUrl = BuildMiniAppUrl(_config.MiniAppUrl, s?.Slug),
             HasBotToken = !string.IsNullOrEmpty(token),
             BotTokenHint = token is { Length: > 4 } ? "…" + token[^4..] : null,
             BotUsername = s?.TelegramBotUsername,

@@ -53,4 +53,10 @@ public interface ITelegramConfig
 
     /// <summary>Admin panel manzili — yangi buyurtma xabaridagi "Ochish" tugmasi uchun (ixtiyoriy).</summary>
     string? AdminPanelUrl { get; }
+
+    /// <summary>
+    /// Mini App build versiyasi (wwwroot/tg/index.html o'zgargan vaqt). Bot tugmalaridagi manzilga &amp;v=... bo'lib
+    /// qo'shiladi — har deploy'da manzil o'zgaradi va Telegram eski nusxani keshdan ochmaydi.
+    /// </summary>
+    string? MiniAppVersion { get; }
 }

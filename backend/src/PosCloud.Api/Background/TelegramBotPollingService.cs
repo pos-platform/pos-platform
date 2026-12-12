@@ -122,7 +122,7 @@ public class TelegramBotPollingService : BackgroundService
         var key = TelegramChatRegistry.BotKey(store.Token);
         if (_pausedUntil.TryGetValue(key, out var until) && until > DateTime.UtcNow) return;
 
-        var url = TelegramStoreService.BuildMiniAppUrl(_config.MiniAppUrl, store.Slug);
+        var url = TelegramStoreService.BuildMiniAppUrl(_config.MiniAppUrl, store.Slug, _config.MiniAppVersion);
         if (url is null) return;
 
         // Menyu tugmasi: token yoki manzil o'zgarsa qayta o'rnatiladi.
