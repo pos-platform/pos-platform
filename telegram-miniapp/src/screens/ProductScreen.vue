@@ -3,6 +3,18 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { api, media } from '../api'
 import { state, go, money, displayName, addToCart, cartQty, isClothing } from '../store'
 import { mainButton, haptic } from '../telegram'
+import BrandFlowers from '../components/BrandFlowers.vue'
+import Icon from '../components/Icon.vue'
+
+// Rang nomi → namuna rangi (admin "Model qo'shish"dagi ranglar).
+const SWATCHES = {
+  oq: '#FFFFFF', qora: '#2B2B2E', pushti: '#F4A3BC', "ko'k": '#6FA3DD', kok: '#6FA3DD', qizil: '#D9474F',
+  sariq: '#F5C443', yashil: '#5AA572', kulrang: '#A3A1AA', bej: '#E7D3B5', binafsha: '#9B7BD4',
+  jigarrang: '#8B5A3C', moviy: '#8EC5EC', "to'q ko'k": '#2F4F8F', krem: '#F6EBD9', zangori: '#4FB3BF'
+}
+function swatch(name) {
+  return SWATCHES[(name || '').trim().toLowerCase().replace(/[ʻʼ‘’`]/g, "'")] || null
+}
 
 const props = defineProps({ id: { type: String, required: true } })
 
@@ -30,6 +42,8 @@ const colorAvailable = (c) => variants.value.some(v => v.color === c && (!size.v
 
 const maxQty = computed(() => Math.max(0, Math.floor(Number(selected.value?.available) || 0) - cartQty(selected.value?.id)))
 const image = computed(() => selected.value?.imageUrl || p.value?.imageUrl)
+const discount = computed(() => Math.round(selected.value?.discountPercent ?? p.value?.discountPercent ?? 0))
+const heightSizes = computed(() => sizes.value.length > 0 && sizes.value.every(s => /^\d{2,3}$/.test(s) && +s >= 50))
 
 onMounted(async () => {
   try {
@@ -62,14 +76,19 @@ watch([selected, qty, added, maxQty, needsChoice], () => {
 </script>
 
 <template>
-  <div v-if="error" class="empty"><div class="icon">😕</div>{{ error }}</div>
+  <div v-if="error" class="empty" style="padding-top:24vh">
+    <BrandFlowers :size="88" style="margin:0 auto" />
+    <h3>Mahsulot ochilmadi</h3>
+    <p>{{ error }}</p>
+  </div>
   <div v-else-if="!p" class="pg">
-    <div class="photo skeleton" />
+    <div class="photo skeleton" :class="{ tall: isClothing }" />
   </div>
   <div v-else class="pg">
     <div class="photo" :class="{ tall: isClothing }">
       <img v-if="image" :src="media(image)" alt="" />
-      <div v-else class="noimg">🛍</div>
+      <div v-else class="noimg"><BrandFlowers :size="96" /></div>
+      <span v-if="discount" class="disc">−{{ discount }}%</span>
     </div>
 
     <div class="sheet">
@@ -79,54 +98,83 @@ watch([selected, qty, added, maxQty, needsChoice], () => {
         <span v-if="(selected?.oldPrice ?? p.oldPrice)" class="price-old">{{ money(selected?.oldPrice ?? p.oldPrice) }}</span>
       </div>
 
-      <template v-if="sizes.length > 1 || (sizes.length && isClothing)">
-        <div class="label">O'lcham <span v-if="size" class="muted">· {{ size }}</span></div>
-        <div class="chips wrap">
-          <button v-for="s in sizes" :key="s" class="chip" :class="{ on: size === s, off: !sizeAvailable(s) }"
-            @click="size = size === s ? null : s; haptic('light')">{{ s }}</button>
+      <section v-if="sizes.length > 1 || (sizes.length && isClothing)" class="opt-group">
+        <div class="label">
+          <span>O'lcham<span v-if="heightSizes" class="muted"> (bo'y, sm)</span></span>
+          <b v-if="size">{{ size }}</b>
         </div>
-      </template>
+        <div class="tiles">
+          <button v-for="s in sizes" :key="s" class="tile" :class="{ on: size === s, off: !sizeAvailable(s) }"
+            :aria-pressed="size === s" @click="size = size === s ? null : s; haptic('light')">{{ s }}</button>
+        </div>
+      </section>
 
-      <template v-if="colors.length > 1 || (colors.length && isClothing)">
-        <div class="label">Rang <span v-if="color" class="muted">· {{ color }}</span></div>
+      <section v-if="colors.length > 1 || (colors.length && isClothing)" class="opt-group">
+        <div class="label"><span>Rang</span><b v-if="color">{{ color }}</b></div>
         <div class="chips wrap">
           <button v-for="c in colors" :key="c" class="chip" :class="{ on: color === c, off: !colorAvailable(c) }"
-            @click="color = color === c ? null : c; haptic('light')">{{ c }}</button>
+            :aria-pressed="color === c" @click="color = color === c ? null : c; haptic('light')">
+            <i v-if="swatch(c)" class="swatch" :style="{ background: swatch(c) }" />{{ c }}
+          </button>
         </div>
-      </template>
+      </section>
 
       <div v-if="selected && selected.inStock && !added" class="qty-row">
-        <span class="muted small">{{ selected.available <= 5 ? `Faqat ${Math.floor(selected.available)} ta qoldi` : 'Sotuvda bor' }}</span>
+        <span class="stock" :class="{ low: selected.available <= 5 }">
+          {{ selected.available <= 5 ? `Faqat ${Math.floor(selected.available)} ta qoldi` : 'Sotuvda bor' }}
+        </span>
         <div class="stepper">
-          <button :disabled="qty <= 1" @click="qty--">−</button>
+          <button :disabled="qty <= 1" aria-label="Kamaytirish" @click="qty--">−</button>
           <span>{{ qty }}</span>
-          <button :disabled="qty >= maxQty" @click="qty++">+</button>
+          <button :disabled="qty >= maxQty" aria-label="Ko'paytirish" @click="qty++">+</button>
         </div>
       </div>
-      <div v-if="added" class="added">✓ Savatga qo'shildi</div>
+      <div v-if="added" class="added"><Icon name="check" :size="18" />Savatga qo'shildi</div>
 
       <div v-if="p.description || p.material" class="desc">
+        <h2>Tavsif</h2>
         <p v-if="p.description">{{ p.description }}</p>
-        <p v-if="p.material" class="muted">🧵 {{ p.material }}</p>
+        <p v-if="p.material" class="material"><span class="muted">Mato:</span> {{ p.material }}</p>
       </div>
-      <div v-if="p.categoryName" class="muted small" style="margin-top:8px">Kategoriya: {{ p.categoryName }}</div>
+      <div v-if="p.categoryName" class="muted small" style="margin-top:12px">{{ p.categoryName }}</div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.pg { min-height: 100vh; background: var(--bg); padding-bottom: calc(24px + var(--safe-bottom)); }
-.photo { width: 100%; aspect-ratio: 1 / 1; background: var(--bg2); }
+.pg { min-height: 100vh; background: var(--card); padding-bottom: calc(28px + var(--safe-bottom)); }
+.photo { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #F8DCE6; }
 .photo.tall { aspect-ratio: 4 / 5; }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
-.noimg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 64px; opacity: .3; }
-.sheet { position: relative; margin-top: -18px; background: var(--bg); border-radius: 20px 20px 0 0; padding: 18px 16px; }
-h1 { font-size: 20px; margin: 0 0 6px; line-height: 1.25; }
-.price-row { margin-bottom: 14px; }
-.price.big { font-size: 22px; }
-.label { font-weight: 600; margin: 14px 0 8px; font-size: 14px; }
-.qty-row { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
-.added { margin-top: 18px; padding: 10px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); text-align: center; font-weight: 600; }
-.desc { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--sep); }
-.desc p { margin: 0 0 6px; white-space: pre-line; }
+.noimg { height: 100%; display: grid; place-items: center; opacity: .6; }
+.disc { position: absolute; top: 14px; left: 14px; background: var(--rose); color: #fff; font-weight: 800; font-size: 13px; padding: 4px 11px; border-radius: 999px; }
+.sheet { position: relative; margin-top: -26px; background: var(--card); border-radius: 28px 28px 0 0; padding: 22px 18px 8px; }
+h1 { font-size: 22px; margin: 0 0 6px; line-height: 1.25; }
+.price-row { margin-bottom: 6px; }
+.price.big { font-size: 24px; color: var(--rose); }
+
+.opt-group { margin-top: 20px; }
+.label { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; margin-bottom: 10px; font-size: 15px; }
+.label b { font-size: 14px; color: var(--accent); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; }
+.tile {
+  height: 48px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; cursor: pointer;
+  font-weight: 800; font-size: 15px; color: var(--ink); transition: background .15s, border-color .15s, color .15s;
+}
+.tile.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.tile.off { opacity: .35; text-decoration: line-through; }
+.swatch { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(75, 35, 64, .25); flex-shrink: 0; }
+.chip.on .swatch { box-shadow: 0 0 0 2px #fff; }
+
+.qty-row { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; }
+.stock { font-size: 14px; font-weight: 700; color: var(--accent); }
+.stock.low { color: var(--rose); }
+.added {
+  display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 22px; padding: 12px;
+  border-radius: 16px; background: var(--accent-soft); color: var(--accent); font-weight: 800;
+}
+.desc { margin-top: 24px; padding-top: 18px; border-top: 1.5px dashed var(--line); }
+.desc h2 { font-size: 16px; margin: 0 0 6px; }
+.desc p { margin: 0 0 8px; white-space: pre-line; color: var(--ink); }
+.material { font-size: 14px; }
 </style>

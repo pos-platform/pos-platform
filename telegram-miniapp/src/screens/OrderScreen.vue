@@ -4,6 +4,7 @@ import { api } from '../api'
 import { state, money, STATUS, resetTo } from '../store'
 import { confirm, haptic, openLink } from '../telegram'
 import { ensureLogin } from '../auth'
+import BrandFlowers from '../components/BrandFlowers.vue'
 
 const props = defineProps({ id: { type: String, required: true }, created: { type: Boolean, default: false } })
 
@@ -62,7 +63,7 @@ const payText = { Cash: 'Naqd', Card: 'Karta (terminal)', Transfer: "Kartaga o't
     <div v-else-if="!o" class="empty">Yuklanmoqda...</div>
     <template v-else>
       <div v-if="created" class="done">
-        <div class="done-icon">🎉</div>
+        <BrandFlowers :size="110" class="done-icon" />
         <h2>Buyurtma qabul qilindi!</h2>
         <p class="muted">Tez orada siz bilan bog'lanamiz. Holat o'zgarishi haqida bot orqali xabar beramiz.</p>
       </div>
@@ -108,16 +109,17 @@ const payText = { Cash: 'Naqd', Card: 'Karta (terminal)', Transfer: "Kartaga o't
 
 <style scoped>
 .done { text-align: center; padding: 16px 12px 8px; }
-.done-icon { font-size: 52px; }
+.done-icon { margin: 0 auto; animation: pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
 .done h2 { margin: 6px 0; }
 .done p { margin: 0 0 12px; font-size: 14px; }
 .steps { margin-top: 14px; }
 .step { display: flex; align-items: center; gap: 10px; padding: 7px 0; color: var(--hint); position: relative; }
-.step .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--sep); flex-shrink: 0; }
+.step .dot { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--sep); flex-shrink: 0; }
 .step.done { color: var(--text); }
 .step.done .dot { background: var(--accent); border-color: var(--accent); }
 .courier, .transfer { margin-top: 12px; padding: 10px; border-radius: 12px; background: var(--accent-soft); }
 .sum-line { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
-.sum-line.total { font-weight: 700; font-size: 17px; border-top: 1px solid var(--sep); margin-top: 8px; padding-top: 10px; }
+.sum-line.total { font-weight: 800; font-size: 18px; border-top: 1.5px dashed var(--sep); margin-top: 10px; padding-top: 12px; }
 .warn { color: var(--danger); }
 </style>

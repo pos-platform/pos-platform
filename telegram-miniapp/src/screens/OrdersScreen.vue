@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { api, media, isLoggedIn } from '../api'
 import { go, money, STATUS } from '../store'
 import { ensureLogin } from '../auth'
+import BrandFlowers from '../components/BrandFlowers.vue'
 
 const orders = ref([])
 const loading = ref(true)
@@ -35,8 +36,9 @@ const fmtDate = (d) => new Date(d).toLocaleString('ru-RU', { day: '2-digit', mon
       <button class="btn soft" style="margin-top:14px" @click="load">Raqamni yuborish</button>
     </div>
     <div v-else-if="!orders.length" class="empty">
-      <div class="icon">📦</div>
-      <div>Hali buyurtma yo'q</div>
+      <BrandFlowers :size="96" style="margin:0 auto" />
+      <h3>Hali buyurtma yo'q</h3>
+      <p>Birinchi buyurtmangiz shu yerda ko'rinadi.</p>
     </div>
     <div v-else>
       <div v-for="o in orders" :key="o.id" class="section order" @click="go('order', { id: o.id })">
@@ -62,8 +64,7 @@ const fmtDate = (d) => new Date(d).toLocaleString('ru-RU', { day: '2-digit', mon
 </template>
 
 <style scoped>
-.title { margin: 6px 4px 12px; font-size: 22px; }
 .order { cursor: pointer; }
 .previews { display: flex; }
-.previews img { width: 40px; height: 48px; object-fit: cover; border-radius: 8px; border: 2px solid var(--section); margin-right: -10px; }
+.previews img { width: 42px; height: 52px; object-fit: cover; border-radius: 12px; border: 2.5px solid var(--section); margin-right: -12px; }
 </style>

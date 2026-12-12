@@ -214,15 +214,14 @@ watch([quote, submitting], () => {
 </template>
 
 <style scoped>
-.title { margin: 6px 4px 12px; font-size: 22px; }
-.seg { display: flex; background: var(--section); border-radius: 12px; padding: 4px; margin-bottom: 12px; }
-.seg button { flex: 1; border: none; background: none; padding: 10px; border-radius: 9px; cursor: pointer; font-weight: 500; }
-.seg button.on { background: var(--accent); color: var(--accent-text); }
-.opt { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; cursor: pointer; border-bottom: 1px solid var(--sep); }
+.seg { display: flex; background: rgba(255, 255, 255, .6); border-radius: 18px; padding: 5px; margin-bottom: 12px; }
+.seg button { flex: 1; border: none; background: none; padding: 11px; border-radius: 14px; cursor: pointer; font-weight: 700; color: var(--ink-2); }
+.seg button.on { background: #fff; color: var(--ink); box-shadow: var(--shadow); }
+.opt { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; cursor: pointer; border-bottom: 1px solid var(--sep); font-weight: 600; }
 .opt:last-child { border-bottom: none; }
-.opt input { accent-color: var(--accent); margin-top: 3px; }
+.opt input { accent-color: var(--accent); margin-top: 3px; width: 18px; height: 18px; }
 .addr-list { margin-bottom: 8px; }
 .sum-line { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
-.sum-line.total { font-weight: 700; font-size: 17px; border-top: 1px solid var(--sep); margin-top: 8px; padding-top: 10px; }
+.sum-line.total { font-weight: 800; font-size: 18px; border-top: 1.5px dashed var(--sep); margin-top: 10px; padding-top: 12px; }
 .warn { color: var(--danger); }
 </style>

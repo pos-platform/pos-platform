@@ -4,6 +4,7 @@ import { api, media } from '../api'
 import { state, go, money, displayName, variantLabel, setQty, cartCount } from '../store'
 import { mainButton, confirm } from '../telegram'
 import { ensureLogin } from '../auth'
+import BrandFlowers from '../components/BrandFlowers.vue'
 
 const quote = ref(null)
 const quoting = ref(false)
@@ -74,9 +75,10 @@ watch([cartCount, quote, quoting], () => {
     <h2 class="title">Savat</h2>
 
     <div v-if="!state.cart.length" class="empty">
-      <div class="icon">🧺</div>
-      <div>Savat bo'sh</div>
-      <button class="btn soft" style="margin-top:14px" @click="state.stack.splice(1)">Xaridni boshlash</button>
+      <BrandFlowers :size="96" style="margin:0 auto" />
+      <h3>Savat hozircha bo'sh</h3>
+      <p>Yoqqan modelni tanlab, "+" tugmasini bosing.</p>
+      <button class="btn soft" style="margin-top:16px" @click="state.stack.splice(1)">Modellarni ko'rish</button>
     </div>
 
     <template v-else>
@@ -116,15 +118,14 @@ watch([cartCount, quote, quoting], () => {
 </template>
 
 <style scoped>
-.title { margin: 6px 4px 12px; font-size: 22px; }
 .list { padding: 4px 14px; }
 .line { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--sep); }
 .line:last-child { border-bottom: none; }
-.thumb { width: 72px; height: 88px; border-radius: 12px; object-fit: cover; flex-shrink: 0; background: var(--bg2); }
+.thumb { width: 76px; height: 95px; border-radius: 16px; object-fit: cover; flex-shrink: 0; background: var(--bg2); }
 .thumb.noimg { display: flex; align-items: center; justify-content: center; font-size: 24px; opacity: .5; }
 .info { flex: 1; min-width: 0; }
-.name { font-size: 14px; line-height: 1.3; }
+.name { font-size: 15px; font-weight: 700; line-height: 1.3; }
 .warn { color: var(--danger); margin-top: 4px; }
-.hint { color: var(--accent); margin-top: 6px; }
+.hint { color: var(--accent); font-weight: 700; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); }
 .totals .row { margin-bottom: 6px; }
 </style>

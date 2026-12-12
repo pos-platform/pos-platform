@@ -25,7 +25,10 @@ export function haptic(kind = 'light') {
 
 export function setHeaderColor(color) {
   try { tg?.setHeaderColor?.(color); tg?.setBackgroundColor?.(color) } catch { /* */ }
+  try { tg?.setBottomBarColor?.(color) } catch { /* eski klient */ }
 }
+
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
 // ---- MainButton: bitta faol handler ----
 // Telegram'dan tashqarida (brauzerda sinash) shu holat oddiy tugma bo'lib ko'rsatiladi.
@@ -38,7 +41,7 @@ export function mainButton({ text, onClick, color, disabled = false, progress = 
   if (mainHandler) b.offClick(mainHandler)
   mainHandler = null
   if (!text) { b.hide(); return }
-  b.setParams({ text, color: color || undefined, is_active: !disabled, is_visible: true })
+  b.setParams({ text, color: color || cssVar('--accent') || undefined, text_color: cssVar('--accent-text') || '#ffffff', is_active: !disabled, is_visible: true })
   if (progress) b.showProgress(false); else b.hideProgress()
   mainHandler = () => { if (!disabled) { haptic('medium'); onClick?.() } }
   b.onClick(mainHandler)
