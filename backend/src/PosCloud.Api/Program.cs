@@ -322,7 +322,10 @@ app.UseRewriter(new RewriteOptions()
     .AddRewrite("^download/?$", "download.html", skipRemainingRules: true)
     // Telegram Mini App: /tg/?store=slug -> wwwroot/tg/index.html (query saqlanadi).
     .AddRewrite("^tg/?$", "tg/index.html", skipRemainingRules: true));
-app.UseStaticFiles();
+// HTML (index.html) har safar tekshirilsin — yangi deploy darhol ko'rinsin (Telegram WebView eski nusxani
+// ushlab qolmasin). Vite'ning hash nomli assets/ fayllari esa o'zgarmaydi — uzoq keshlanadi.
+var spaStaticOptions = new StaticFileOptions { OnPrepareResponse = ctx => ApplySpaCacheHeaders(ctx.Context, ctx.File.Name) };
+app.UseStaticFiles(spaStaticOptions);
 
 // Android ilova (APK) — Play Market'siz tarqatish. mobile/tool/publish-android.ps1 -Upload
 // xojamarket.apk va latest.json ni ContentRoot/updates/android ga tashlaydi (deploy ularni o'chirmaydi).
@@ -393,9 +396,19 @@ app.MapHub<PosCloud.Api.Hubs.OrdersHub>(PosCloud.Api.Hubs.OrdersHub.Path);
 app.MapHealthChecks("/health").AllowAnonymous();
 
 // Telegram Mini App'ning o'z SPA'si (admin panel fallback'idan oldin).
-app.MapFallbackToFile("tg/{*path:nonfile}", "tg/index.html");
+app.MapFallbackToFile("tg/{*path:nonfile}", "tg/index.html", spaStaticOptions);
 
 // SPA fallback: API/statik fayllarga tushmagan so'rovlar Vue index.html'ga (client routing).
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", spaStaticOptions);
 
 app.Run();
+
+// SPA keshi: HTML — har safar serverdan tekshiriladi (ETag bilan, o'zgarmagan bo'lsa 304);
+// Vite build'ining hash nomli fayllari (assets/index-XXXX.js) — 1 yil keshlanadi.
+static void ApplySpaCacheHeaders(HttpContext context, string fileName)
+{
+    if (fileName.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+        context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+    else if (context.Request.Path.Value?.Contains("/assets/", StringComparison.OrdinalIgnoreCase) == true)
+        context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+}
