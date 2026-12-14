@@ -95,3 +95,26 @@ export const STATUS = {
   Rejected: { text: 'Rad etildi', tone: 'red' },
   Cancelled: { text: 'Bekor qilindi', tone: 'red' }
 }
+
+// Rasm savat tugmasiga "uchib" boradi (faqat animatsiya).
+export function flyToCart(fromEl) {
+  try {
+    if (!fromEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const target = document.querySelector('.tabbar .ti') || document.querySelector('.tabbar')
+    if (!target) return
+    const a = fromEl.getBoundingClientRect(), b = target.getBoundingClientRect()
+    const size = Math.min(a.width, 120)
+    const img = document.createElement(fromEl.tagName === 'IMG' ? 'img' : 'div')
+    if (fromEl.tagName === 'IMG') img.src = fromEl.currentSrc || fromEl.src
+    else img.style.background = 'var(--accent)'
+    img.className = 'fly'
+    Object.assign(img.style, { left: a.left + a.width / 2 - size / 2 + 'px', top: a.top + a.height / 2 - size / 2 + 'px', width: size + 'px', height: size + 'px' })
+    document.body.appendChild(img)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2)
+      img.style.transform = `translate(${dx}px, ${dy}px) scale(.15) rotate(-12deg)`
+      img.style.opacity = '.3'
+    }))
+    setTimeout(() => img.remove(), 750)
+  } catch { /* animatsiya ixtiyoriy */ }
+}

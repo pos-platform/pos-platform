@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { api, media } from '../api'
-import { state, go, money, displayName, addToCart, cartQty, isClothing } from '../store'
+import { state, go, money, displayName, addToCart, cartQty, isClothing, flyToCart } from '../store'
 import { mainButton, haptic } from '../telegram'
 import BrandFlowers from '../components/BrandFlowers.vue'
 import Icon from '../components/Icon.vue'
@@ -48,6 +48,8 @@ const images = computed(() => {
   return one ? [one] : []
 })
 const slide = ref(0)
+const slidesEl = ref(null)
+let photoEl = null
 function onScroll(e) { slide.value = Math.round(e.target.scrollLeft / e.target.clientWidth) }
 const discount = computed(() => Math.round(selected.value?.discountPercent ?? p.value?.discountPercent ?? 0))
 const heightSizes = computed(() => sizes.value.length > 0 && sizes.value.every(s => /^\d{2,3}$/.test(s) && +s >= 50))
@@ -68,6 +70,7 @@ watch(selected, () => { qty.value = 1; added.value = false })
 
 function add() {
   if (!selected.value) return
+  flyToCart(photoEl)
   addToCart({ ...selected.value, modelName: p.value.modelName || selected.value.modelName }, qty.value)
   haptic('success')
   added.value = true
@@ -93,8 +96,8 @@ watch([selected, qty, added, maxQty, needsChoice], () => {
   </div>
   <div v-else class="pg">
     <div class="photo" :class="{ tall: isClothing }">
-      <div v-if="images.length" class="slides" @scroll.passive="onScroll">
-        <img v-for="u in images" :key="u" :src="media(u)" alt="" />
+      <div v-if="images.length" ref="slidesEl" class="slides" @scroll.passive="onScroll">
+        <img v-for="(u, i) in images" :key="u" :ref="el => { if (i === slide) photoEl = el }" :src="media(u)" alt="" />
       </div>
       <div v-if="images.length > 1" class="dots"><i v-for="(u, i) in images" :key="u" :class="{ on: i === slide }" /></div>
       <div v-else class="noimg"><BrandFlowers :size="96" /></div>
@@ -108,7 +111,7 @@ watch([selected, qty, added, maxQty, needsChoice], () => {
         <span v-if="(selected?.oldPrice ?? p.oldPrice)" class="price-old">{{ money(selected?.oldPrice ?? p.oldPrice) }}</span>
       </div>
 
-      <section v-if="sizes.length > 1 || (sizes.length && isClothing)" class="opt-group">
+      <section v-if="sizes.length > 1 || (sizes.length && isClothing)" class="opt-group rise" style="--i: 3">
         <div class="label">
           <span>O'lcham<span v-if="heightSizes" class="muted"> (bo'y, sm)</span></span>
           <b v-if="size">{{ size }}</b>
@@ -119,7 +122,7 @@ watch([selected, qty, added, maxQty, needsChoice], () => {
         </div>
       </section>
 
-      <section v-if="colors.length > 1 || (colors.length && isClothing)" class="opt-group">
+      <section v-if="colors.length > 1 || (colors.length && isClothing)" class="opt-group rise" style="--i: 4">
         <div class="label"><span>Rang</span><b v-if="color">{{ color }}</b></div>
         <div class="chips wrap">
           <button v-for="c in colors" :key="c" class="chip" :class="{ on: color === c, off: !colorAvailable(c) }"
@@ -139,9 +142,9 @@ watch([selected, qty, added, maxQty, needsChoice], () => {
           <button :disabled="qty >= maxQty" aria-label="Ko'paytirish" @click="qty++">+</button>
         </div>
       </div>
-      <div v-if="added" class="added"><Icon name="check" :size="18" />Savatga qo'shildi</div>
+      <div v-if="added" class="added pop"><Icon name="check" :size="18" />Savatga qo'shildi</div>
 
-      <div v-if="p.description || p.material" class="desc">
+      <div v-if="p.description || p.material" class="desc rise" style="--i: 5">
         <h2>Tavsif</h2>
         <p v-if="p.description">{{ p.description }}</p>
         <p v-if="p.material" class="material"><span class="muted">Mato:</span> {{ p.material }}</p>
@@ -153,10 +156,18 @@ watch([selected, qty, added, maxQty, needsChoice], () => {
 
 <style scoped>
 .pg { min-height: 100vh; background: var(--card); padding-bottom: calc(28px + var(--safe-bottom)); }
-.photo { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #F8DCE6; }
+.photo { position: relative; width: 100%; aspect-ratio: 1 / 1; background: var(--photo-bg); }
 .photo.tall { aspect-ratio: 4 / 5; }
 .slides { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .slides::-webkit-scrollbar { display: none; }
+.slides { animation: photoIn .8s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes photoIn { from { transform: scale(1.12); opacity: 0; } }
+.sheet { animation: sheetUp .55s cubic-bezier(.2, .8, .2, 1) both .08s; }
+@keyframes sheetUp { from { transform: translateY(60px); opacity: 0; } }
+.sheet h1, .price-row { animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+.sheet h1 { animation-delay: .18s; }
+.price-row { animation-delay: .24s; }
+.dots i { transition: width .35s cubic-bezier(.2, .8, .2, 1), background .3s; }
 .slides img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; }
 .dots { position: absolute; bottom: 36px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.55); }

@@ -25,7 +25,7 @@ watch(() => state.stack.length, (n) => backButton(n > 1 ? back : null), { immedi
 // Ekran almashganda MainButton'ni tozalaymiz — har ekran o'zinikini qo'yadi.
 watch(() => screen.value, () => mainButton(), { flush: 'pre' })
 
-// Do'kon rangi: och bo'lsa — sahifa foni (SAYA: #FCE9EF), to'q bo'lsa — tugmalar rangi.
+// Do'kon rangi: och bo'lsa — tepa banner (--tint), to'q bo'lsa — tugmalar rangi. Sahifa foni doim neytral.
 function hexRgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255] }
 function luminance(hex) {
   const [r, g, b] = hexRgb(hex).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 })
@@ -38,13 +38,14 @@ function applyBrand(color) {
   const root = document.documentElement.style
   if (/^#[0-9a-f]{6}$/i.test(color || '')) {
     if (luminance(color) > 0.55) {
-      root.setProperty('--paper', color)
+      root.setProperty('--tint', color)
     } else {
+      root.setProperty('--tint', mixWhite(color, 0.12))
       root.setProperty('--accent', color)
       root.setProperty('--accent-soft', mixWhite(color, 0.14))
     }
   }
-  if (isTelegram) setHeaderColor(getComputedStyle(document.documentElement).getPropertyValue('--paper').trim())
+  if (isTelegram) setHeaderColor(getComputedStyle(document.documentElement).getPropertyValue('--tint').trim())
 }
 
 onMounted(async () => {
@@ -71,6 +72,14 @@ onMounted(async () => {
   }
 })
 
+// Savatga qo'shilganda savat belgisi sakraydi.
+const bump = ref(false)
+watch(cartCount, (n, o) => {
+  if (n <= o) return
+  bump.value = false
+  setTimeout(() => { bump.value = true; setTimeout(() => (bump.value = false), 500) }, 520)
+})
+
 function tab(name) {
   if (screen.value.name === name) return
   state.stack.splice(0, state.stack.length, { name: 'home' })
@@ -91,7 +100,7 @@ function tab(name) {
   </div>
 
   <template v-else>
-    <Transition name="fade" mode="out-in">
+    <Transition name="page" mode="out-in">
       <KeepAlive include="HomeScreen">
         <component :is="current" :key="screen.name + (screen.id || '')" v-bind="screen" />
       </KeepAlive>
@@ -102,7 +111,7 @@ function tab(name) {
         <Icon :name="isClothing ? 'shop' : 'store'" /><span>Do'kon</span>
       </button>
       <button :class="{ on: screen.name === 'cart' }" :aria-current="screen.name === 'cart' ? 'page' : null" @click="tab('cart')">
-        <span class="ti"><Icon name="bag" /><b v-if="cartCount" class="dot">{{ cartCount }}</b></span><span>Savat</span>
+        <span class="ti" :class="{ pop: bump }"><Icon name="bag" /><Transition name="fade"><b v-if="cartCount" :key="cartCount" class="dot">{{ cartCount }}</b></Transition></span><span>Savat</span>
       </button>
       <button :class="{ on: screen.name === 'orders' }" :aria-current="screen.name === 'orders' ? 'page' : null" @click="tab('orders')">
         <Icon name="box" /><span>Buyurtmalar</span>
@@ -134,6 +143,9 @@ function tab(name) {
 <style scoped>
 .boot { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
 .boot-flowers { animation: bloom 1.4s ease-in-out infinite; }
+.boot::after { content: ''; position: absolute; width: 140px; height: 140px; border-radius: 50%; border: 2px solid var(--tint); animation: ring 1.6s ease-out infinite; }
+.boot { position: relative; background: var(--paper); }
+@keyframes ring { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 @keyframes bloom { 50% { transform: scale(1.08) rotate(-3deg); } }
 .tabbar {
   position: fixed; left: 14px; right: 14px; bottom: calc(12px + var(--safe-bottom)); z-index: 20;
@@ -146,7 +158,13 @@ function tab(name) {
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   font-size: 11.5px; font-weight: 700; color: var(--ink-2); transition: background .2s, color .2s;
 }
-.tabbar button.on { background: var(--paper); color: var(--ink); }
+.tabbar button.on { background: var(--tint); color: var(--ink); }
+.tabbar button { transition: background .25s, color .25s, transform .15s; }
+.tabbar button:active { transform: scale(.94); }
+.tabbar button.on :deep(svg) { animation: tabIcon .4s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes tabIcon { 0% { transform: translateY(0); } 40% { transform: translateY(-4px) scale(1.12); } 100% { transform: none; } }
+.tabbar { animation: barIn .5s cubic-bezier(.2, .8, .2, 1) both .15s; }
+@keyframes barIn { from { opacity: 0; transform: translateY(30px); } }
 .tabbar button.on :deep(svg) { color: var(--accent); }
 .ti { position: relative; line-height: 0; }
 .dot { position: absolute; top: -6px; right: -11px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--rose); color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #fff; }
