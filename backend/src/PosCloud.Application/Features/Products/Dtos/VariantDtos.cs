@@ -25,6 +25,9 @@ public class CreateProductVariantsRequest
 
     public string? ImageUrl { get; set; }
 
+    /// <summary>Barcha rasmlar (birinchisi — asosiy). Berilsa ImageUrl o'rniga ishlatiladi.</summary>
+    public List<string>? ImageUrls { get; set; }
+
     [MaxLength(1024)]
     public string? Description { get; set; }
 
@@ -79,6 +82,9 @@ public class UpdateVariantGroupRequest
     public decimal? CostPrice { get; set; }
 
     public string? ImageUrl { get; set; }
+
+    /// <summary>Barcha rasmlar (birinchisi — asosiy). Berilsa ImageUrl o'rniga ishlatiladi.</summary>
+    public List<string>? ImageUrls { get; set; }
 
     [MaxLength(1024)]
     public string? Description { get; set; }

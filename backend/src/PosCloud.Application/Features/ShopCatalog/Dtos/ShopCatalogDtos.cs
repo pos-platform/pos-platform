@@ -124,6 +124,9 @@ public class ShopProductDto
     /// <summary>Nisbiy bo'lishi mumkin ("/uploads/..") — ilova API manzilini oldiga qo'shadi.</summary>
     public string? ImageUrl { get; set; }
 
+    /// <summary>Barcha rasmlar (birinchisi — asosiy).</summary>
+    public List<string> Images { get; set; } = new();
+
     /// <summary>Aksiya qo'llangan yakuniy narx.</summary>
     public decimal Price { get; set; }
 

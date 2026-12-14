@@ -15,6 +15,8 @@ function fiscalHint(msg) {
     return "Chek vaqti moduldagi oxirgi chekdan orqada — kompyuter soati/vaqt mintaqasini tekshiring."
   if (m.includes('send_all_receipts_first') || m.includes('locked_sync'))
     return "Fiskal modul to'lgan — cheklar OFD serverga sinxronlanishi kerak (internetni tekshiring)."
+  if (m.includes('fiscal drive locked') || m.includes('fiscal_drive_locked'))
+    return "Fiskal modul bloklangan — drayverda OFD bilan sinxronlang, internetni tekshiring; ochilmasa OFD/soliqqa murojaat qiling."
   if (m.includes('unsupported applet') || m.includes('65525'))
     return "Modul appleti (0400) mos drayver bilan ishlamayapti — FiscalDriveService ulanishini tekshiring."
   if ((m.includes('list') && m.includes("bo'sh")) || m.includes('topilmadi'))
@@ -30,7 +32,8 @@ function fiscalHint(msg) {
 function errorKind(msg) {
   const m = (msg || '').toLowerCase()
   if (m.includes('time is in the past') || m.includes('receipt time')) return 'time'
-  if (m.includes('send_all_receipts_first') || m.includes('locked_sync')) return 'full'
+  if (m.includes('send_all_receipts_first') || m.includes('locked_sync')
+    || m.includes('fiscal drive locked') || m.includes('fiscal_drive_locked')) return 'full'
   if ((m.includes('list') && m.includes("bo'sh")) || m.includes('topilmadi')) return 'nomodule'
   if (m.includes('unsupported applet') || m.includes('65525')) return 'applet'
   if (m.includes('spic') || m.includes('mxik')) return 'mxik'

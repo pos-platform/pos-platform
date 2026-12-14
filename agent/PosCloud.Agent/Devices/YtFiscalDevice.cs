@@ -71,6 +71,14 @@ public class YtFiscalDevice : IFiscalDevice
             {
                 var msg = $"{rpc.Error.Message} {rpc.Error.Data}".Trim();
                 _logger.LogWarning("FiscalDriveAPI xato {Code}: {Msg}", rpc.Error.Code, msg);
+
+                // "fiscal drive locked ... is locked, reason code: N" — modul qulflangan (odatda
+                // cheklar uzoq vaqt OFD ga yuborilmagan). Chek modulda ro'yxatga OLINMAGAN, shuning
+                // uchun qayta urinish xavfsiz; kassirga tushunarli sabab ko'rsatamiz.
+                if (IsLocked(msg))
+                    return FiscalResult.Failure(
+                        $"Fiskal modul bloklangan (FISCAL_DRIVE_LOCKED) — drayverda OFD bilan sinxronlang va internetni tekshiring. Modul: {msg}");
+
                 return FiscalResult.Failure($"Fiskal modul: {msg}");
             }
 
@@ -141,6 +149,11 @@ public class YtFiscalDevice : IFiscalDevice
             Items = items
         };
     }
+
+    /// <summary>Modul qulflanganini bildiruvchi xatomi (YT drayver: "fiscal drive locked ... is locked").</summary>
+    private static bool IsLocked(string msg) =>
+        msg.Contains("fiscal drive locked", StringComparison.OrdinalIgnoreCase)
+        || msg.Contains("is locked", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>So'mni tiyinga aylantiradi (× 100).</summary>
     private static long ToTiyin(decimal sum) => (long)Math.Round(sum * 100m, MidpointRounding.AwayFromZero);

@@ -71,6 +71,13 @@ public class Product : BaseEntity
     /// <summary>Mahsulot rasmi manzili (ixtiyoriy).</summary>
     public string? ImageUrl { get; set; }
 
+    /// <summary>Qo'shimcha rasmlar (asosiy rasmdan tashqari), "\n" bilan ajratilgan.</summary>
+    public string? GalleryUrls { get; set; }
+
+    /// <summary>GalleryUrls → ro'yxat.</summary>
+    public static List<string> SplitGallery(string? s) =>
+        string.IsNullOrWhiteSpace(s) ? new List<string>() : s.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
     /// <summary>Mobil ilovada ko'rinsinmi.</summary>
     public bool ShowOnline { get; set; } = true;
 

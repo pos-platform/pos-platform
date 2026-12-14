@@ -152,6 +152,8 @@ public class FiscalQueueService : IFiscalQueueService
             "DATETIME_IS_IN_THE_PAST",    // kompyuter soati orqada — soat tuzalgach o'tadi
             "SEND_ALL_RECEIPTS_FIRST",    // modul to'lgan — OFD sinxronidan keyin o'tadi
             "LOCKED_SYNC_WITH_SERVER",
+            "FISCAL_DRIVE_LOCKED",        // YT modul qulflangan — chek ro'yxatga olinmagan, sinxrondan keyin o'tadi
+            "fiscal drive locked",        // eski agent versiyalari xom matni
             "(GetTXID)",                  // ro'yxatga olishdan OLDINGI bosqich — qayta urinish xavfsiz
             "TXID qaytarmadi",
             "actively refused",           // drayver ishlamayapti (WinSock 10061)

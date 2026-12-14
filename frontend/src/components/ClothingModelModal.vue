@@ -32,7 +32,7 @@ const model = reactive({
   categoryId: '',
   price: 0,
   costPrice: 0,
-  imageUrl: '',
+  images: [],
   description: '',
   material: '',
   showOnline: true,
@@ -67,7 +67,7 @@ async function loadGroup() {
       categoryId: first.categoryId,
       price: first.price,
       costPrice: first.costPrice,
-      imageUrl: first.imageUrl || '',
+      images: [first.imageUrl, ...(first.galleryUrls || [])].filter(Boolean),
       description: first.description || '',
       material: first.material || '',
       showOnline: first.showOnline !== false,
@@ -111,22 +111,33 @@ watch(combos, (list) => {
   for (const c of list) if (!grid[c.key]) grid[c.key] = { quantity: 0, price: '' }
 }, { immediate: true })
 
-const newCombos = computed(() => combos.value.filter(c => !c.exists))
+// Jadvaldan olib tashlangan kombinatsiyalar (masalan "S Qizil" kerak emas).
+const removed = ref([])
+const visibleCombos = computed(() => combos.value.filter(c => !removed.value.includes(c.key)))
+const newCombos = computed(() => visibleCombos.value.filter(c => !c.exists))
+function removeCombo(key) { removed.value.push(key) }
 
-async function onImage(e) {
-  const file = e.target.files?.[0]
-  if (!file) return
+const MAX_IMAGES = 10
+
+async function onImages(e) {
+  const files = Array.from(e.target.files || []).slice(0, MAX_IMAGES - model.images.length)
+  e.target.value = ''
+  if (!files.length) return
   uploading.value = true
   error.value = ''
   try {
-    const res = await productsApi.uploadImage(file)
-    model.imageUrl = res.url
+    for (const file of files) {
+      const res = await productsApi.uploadImage(file)
+      model.images.push(res.url)
+    }
   } catch (ex) {
     error.value = errorMessage(ex, 'Rasm yuklanmadi')
   } finally {
     uploading.value = false
   }
 }
+function removeImage(i) { model.images.splice(i, 1) }
+function makeMain(i) { const [u] = model.images.splice(i, 1); model.images.unshift(u) }
 
 async function saveVariants() {
   error.value = ''
@@ -146,7 +157,8 @@ async function saveVariants() {
       categoryId: model.categoryId,
       price: Number(model.price) || 0,
       costPrice: Number(model.costPrice) || 0,
-      imageUrl: model.imageUrl || null,
+      imageUrl: model.images[0] || null,
+      imageUrls: model.images,
       description: model.description?.trim() || null,
       material: model.material?.trim() || null,
       showOnline: model.showOnline,
@@ -177,7 +189,8 @@ async function saveModel() {
       categoryId: model.categoryId,
       price: applyPriceToAll.value ? Number(model.price) || 0 : null,
       costPrice: applyPriceToAll.value ? Number(model.costPrice) || 0 : null,
-      imageUrl: model.imageUrl || null,
+      imageUrl: model.images[0] || null,
+      imageUrls: model.images,
       description: model.description?.trim() || null,
       material: model.material?.trim() || null,
       showOnline: model.showOnline
@@ -214,11 +227,21 @@ function fmt(n) { return Number(n || 0).toLocaleString('ru-RU') }
         <div v-if="!isEdit || tab === 'model'" class="cm-grid">
           <div class="cm-image">
             <label class="cm-img-drop">
-              <img v-if="model.imageUrl" :src="mediaUrl(model.imageUrl)" alt="" />
-              <span v-else>{{ uploading ? 'Yuklanmoqda...' : '📷 Rasm' }}</span>
-              <input type="file" accept="image/*" style="display:none" @change="onImage" />
+              <img v-if="model.images[0]" :src="mediaUrl(model.images[0])" alt="" />
+              <span v-else>{{ uploading ? 'Yuklanmoqda...' : '📷 Rasmlar' }}</span>
+              <input type="file" accept="image/*" multiple style="display:none" @change="onImages" />
             </label>
-            <button v-if="model.imageUrl" type="button" class="btn btn-xs btn-ghost" @click="model.imageUrl = ''">Olib tashlash</button>
+            <div v-if="model.images.length" class="cm-thumbs">
+              <div v-for="(u, i) in model.images" :key="u" class="cm-thumb" :class="{ main: i === 0 }" :title="i === 0 ? 'Asosiy rasm' : 'Asosiy qilish'" @click="makeMain(i)">
+                <img :src="mediaUrl(u)" alt="" />
+                <button type="button" title="O'chirish" @click.stop="removeImage(i)">×</button>
+              </div>
+              <label v-if="model.images.length < MAX_IMAGES" class="cm-thumb cm-thumb-add" title="Rasm qo'shish">
+                {{ uploading ? '…' : '+' }}
+                <input type="file" accept="image/*" multiple style="display:none" @change="onImages" />
+              </label>
+            </div>
+            <span class="muted" style="font-size:11px">{{ model.images.length }}/{{ MAX_IMAGES }} · bosib asosiy qiling</span>
           </div>
           <div class="cm-fields">
             <div class="field">
@@ -312,22 +335,24 @@ function fmt(n) { return Number(n || 0).toLocaleString('ru-RU') }
             <button type="button" class="btn btn-sm btn-outline" @click="addColor">Qo'shish</button>
           </div>
 
-          <div v-if="combos.length" class="cm-table-wrap">
+          <div v-if="visibleCombos.length" class="cm-table-wrap">
             <table class="table cm-table">
               <thead>
-                <tr><th>Variant</th><th style="width:110px">Qoldiq</th><th style="width:140px">Narx (bo'sh = model)</th></tr>
+                <tr><th>Variant</th><th style="width:110px">Qoldiq</th><th style="width:140px">Narx (bo'sh = model)</th><th style="width:36px"></th></tr>
               </thead>
               <tbody>
-                <tr v-for="c in combos" :key="c.key" :class="{ 'cm-exists': c.exists }">
+                <tr v-for="c in visibleCombos" :key="c.key" :class="{ 'cm-exists': c.exists }">
                   <td>
                     <b>{{ model.modelName || 'Model' }}</b> {{ [c.size, c.color].filter(Boolean).join(' ') }}
                     <span v-if="c.exists" class="muted" style="font-size:12px"> — allaqachon bor</span>
                   </td>
                   <td><input v-model="grid[c.key].quantity" type="number" min="0" class="input input-sm" :disabled="c.exists" /></td>
                   <td><input v-model="grid[c.key].price" type="number" min="0" class="input input-sm" :placeholder="fmt(model.price)" :disabled="c.exists" /></td>
+                  <td><button v-if="!c.exists" type="button" class="cm-row-x" title="Bu variantni olib tashlash" @click="removeCombo(c.key)">×</button></td>
                 </tr>
               </tbody>
             </table>
+            <p v-if="removed.length" style="font-size:12px;margin:6px 0 0">{{ removed.length }} ta variant olib tashlandi · <a href="#" @click.prevent="removed = []">qaytarish</a></p>
             <p class="muted" style="font-size:12px;margin:6px 0 0">Har bir variantga ichki shtrix-kod avtomatik beriladi — yorliq chop etib yopishtirish mumkin.</p>
           </div>
         </template>
@@ -352,6 +377,13 @@ function fmt(n) { return Number(n || 0).toLocaleString('ru-RU') }
 .cm-grid { display: grid; grid-template-columns: 140px 1fr; gap: 16px; }
 .cm-image { display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .cm-img-drop { width: 140px; height: 170px; border: 1.5px dashed var(--border); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; color: var(--text-muted, #888); }
+.cm-thumbs { display: flex; flex-wrap: wrap; gap: 4px; width: 140px; }
+.cm-thumb { position: relative; width: 32px; height: 40px; border-radius: 6px; overflow: hidden; border: 1.5px solid var(--border); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.cm-thumb.main { border-color: var(--primary, #2563eb); }
+.cm-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.cm-thumb button { position: absolute; top: 0; right: 0; width: 14px; height: 14px; line-height: 12px; padding: 0; border: none; border-radius: 0 0 0 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; cursor: pointer; }
+.cm-thumb-add { border-style: dashed; color: var(--text-muted, #888); font-size: 18px; }
+.cm-row-x { background: none; border: none; color: var(--danger, #dc2626); font-size: 18px; cursor: pointer; line-height: 1; }
 .cm-img-drop img { width: 100%; height: 100%; object-fit: cover; }
 .cm-fields .row { display: flex; gap: 10px; }
 .cm-fields .row .field { flex: 1; }

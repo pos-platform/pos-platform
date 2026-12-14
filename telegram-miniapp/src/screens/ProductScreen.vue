@@ -41,7 +41,14 @@ const sizeAvailable = (s) => variants.value.some(v => v.size === s && (!color.va
 const colorAvailable = (c) => variants.value.some(v => v.color === c && (!size.value || !sizes.value.length || v.size === size.value) && v.inStock)
 
 const maxQty = computed(() => Math.max(0, Math.floor(Number(selected.value?.available) || 0) - cartQty(selected.value?.id)))
-const image = computed(() => selected.value?.imageUrl || p.value?.imageUrl)
+const images = computed(() => {
+  const own = selected.value?.images?.length ? selected.value.images : p.value?.images
+  if (own?.length) return own
+  const one = selected.value?.imageUrl || p.value?.imageUrl
+  return one ? [one] : []
+})
+const slide = ref(0)
+function onScroll(e) { slide.value = Math.round(e.target.scrollLeft / e.target.clientWidth) }
 const discount = computed(() => Math.round(selected.value?.discountPercent ?? p.value?.discountPercent ?? 0))
 const heightSizes = computed(() => sizes.value.length > 0 && sizes.value.every(s => /^\d{2,3}$/.test(s) && +s >= 50))
 
@@ -86,7 +93,10 @@ watch([selected, qty, added, maxQty, needsChoice], () => {
   </div>
   <div v-else class="pg">
     <div class="photo" :class="{ tall: isClothing }">
-      <img v-if="image" :src="media(image)" alt="" />
+      <div v-if="images.length" class="slides" @scroll.passive="onScroll">
+        <img v-for="u in images" :key="u" :src="media(u)" alt="" />
+      </div>
+      <div v-if="images.length > 1" class="dots"><i v-for="(u, i) in images" :key="u" :class="{ on: i === slide }" /></div>
       <div v-else class="noimg"><BrandFlowers :size="96" /></div>
       <span v-if="discount" class="disc">−{{ discount }}%</span>
     </div>
@@ -145,7 +155,12 @@ watch([selected, qty, added, maxQty, needsChoice], () => {
 .pg { min-height: 100vh; background: var(--card); padding-bottom: calc(28px + var(--safe-bottom)); }
 .photo { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #F8DCE6; }
 .photo.tall { aspect-ratio: 4 / 5; }
-.photo img { width: 100%; height: 100%; object-fit: cover; }
+.slides { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.slides::-webkit-scrollbar { display: none; }
+.slides img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; }
+.dots { position: absolute; bottom: 36px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.55); }
+.dots i.on { background: #fff; width: 18px; border-radius: 4px; }
 .noimg { height: 100%; display: grid; place-items: center; opacity: .6; }
 .disc { position: absolute; top: 14px; left: 14px; background: var(--rose); color: #fff; font-weight: 800; font-size: 13px; padding: 4px 11px; border-radius: 999px; }
 .sheet { position: relative; margin-top: -26px; background: var(--card); border-radius: 28px 28px 0 0; padding: 22px 18px 8px; }

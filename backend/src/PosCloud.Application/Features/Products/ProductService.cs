@@ -863,6 +863,7 @@ public class ProductService : IProductService
             if (taken is not null) throw new ConflictException($"Shtrix-kod band: {taken}");
         }
 
+        var images = SplitImages(request.ImageUrls, request.ImageUrl);
         var branchId = request.BranchId ?? _currentUser.BranchId;
         var usedCodes = new HashSet<string>(manualCodes!);
         var created = new List<Product>();
@@ -883,7 +884,8 @@ public class ProductService : IProductService
                 Barcode = barcode,
                 CostPrice = request.CostPrice,
                 Price = v.Input.Price ?? request.Price,
-                ImageUrl = request.ImageUrl,
+                ImageUrl = images.Main,
+                GalleryUrls = images.Gallery,
                 ShowOnline = request.ShowOnline,
                 Description = request.Description?.Trim(),
                 IsVat = request.IsVat,
@@ -917,6 +919,7 @@ public class ProductService : IProductService
         if (products.Count == 0) throw new NotFoundException("Model topilmadi.");
 
         var model = request.ModelName.Trim();
+        var images = SplitImages(request.ImageUrls, request.ImageUrl);
         foreach (var p in products)
         {
             p.ModelName = model;
@@ -924,13 +927,24 @@ public class ProductService : IProductService
             p.CategoryId = request.CategoryId;
             if (request.Price is { } price) p.Price = price;
             if (request.CostPrice is { } cost) p.CostPrice = cost;
-            p.ImageUrl = request.ImageUrl;
+            p.ImageUrl = images.Main;
+            p.GalleryUrls = images.Gallery;
             p.Description = request.Description?.Trim();
             p.Material = Clean(request.Material);
             if (request.ShowOnline is { } show) p.ShowOnline = show;
         }
         await _db.SaveChangesAsync(cancellationToken);
         return await GetVariantGroupAsync(groupId, cancellationToken);
+    }
+
+    /// <summary>Rasmlar ro'yxati → asosiy rasm + qo'shimchalar ("\n" bilan, ko'pi bilan 10 ta).</summary>
+    private static (string? Main, string? Gallery) SplitImages(List<string>? urls, string? single)
+    {
+        var list = (urls ?? new List<string>()).Select(u => u?.Trim() ?? "").Where(u => u.Length > 0 && u.Length <= 500)
+            .Distinct().Take(10).ToList();
+        if (list.Count == 0)
+            return (string.IsNullOrWhiteSpace(single) ? null : single.Trim(), null);
+        return (list[0], list.Count > 1 ? string.Join('\n', list.Skip(1)) : null);
     }
 
     private void AddInitialStock(Product product, Guid branchId, decimal quantity)

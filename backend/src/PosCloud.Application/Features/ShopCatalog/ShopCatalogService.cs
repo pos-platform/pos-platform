@@ -446,6 +446,8 @@ public partial class ShopCatalogService : IShopCatalogService
         dto.Unit = p.Unit;
         dto.IsWeighed = p.IsWeighed;
         dto.ImageUrl = p.ImageUrl;
+        dto.Images = string.IsNullOrEmpty(p.ImageUrl) ? new List<string>() : new List<string> { p.ImageUrl };
+        dto.Images.AddRange(Product.SplitGallery(p.GalleryUrls));
         dto.Price = DiscountedPrice(p.Price, percent);
         dto.OldPrice = percent > 0 ? p.Price : null;
         dto.DiscountPercent = percent > 0 ? percent : null;

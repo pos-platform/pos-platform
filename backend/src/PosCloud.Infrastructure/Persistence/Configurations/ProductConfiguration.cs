@@ -15,6 +15,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Price).HasColumnType("numeric(18,2)");
         builder.Property(p => p.Tare).HasColumnType("numeric(18,3)");
         builder.Property(p => p.ImageUrl).HasMaxLength(512);
+        builder.Property(p => p.GalleryUrls).HasMaxLength(4000);
         builder.Property(p => p.Description).HasMaxLength(1024);
         builder.Property(p => p.MarkingCode).HasMaxLength(128);
         builder.Property(p => p.PackageCode).HasMaxLength(128);

@@ -24,6 +24,8 @@ public class ProductDto
     /// <summary>Ustama foiz = (Price - CostPrice) / CostPrice * 100.</summary>
     public decimal MarkupPercent { get; set; }
     public string? ImageUrl { get; set; }
+    /// <summary>Qo'shimcha rasmlar (asosiydan tashqari).</summary>
+    public List<string> GalleryUrls { get; set; } = new();
     public bool ShowOnline { get; set; }
     public bool IsPinned { get; set; }
     public string? Description { get; set; }
@@ -74,6 +76,7 @@ public class ProductDto
             ? Math.Round((p.Price - p.CostPrice) / p.CostPrice * 100m, 2)
             : 0m,
         ImageUrl = p.ImageUrl,
+        GalleryUrls = Product.SplitGallery(p.GalleryUrls),
         ShowOnline = p.ShowOnline,
         IsPinned = p.IsPinned,
         Description = p.Description,
