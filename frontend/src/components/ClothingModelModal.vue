@@ -87,10 +87,16 @@ function addTokens(target, raw) {
 }
 function addSize() { addTokens(sizes, sizeInput.value); sizeInput.value = '' }
 function addColor() { addTokens(colors, colorInput.value); colorInput.value = '' }
+// Template'da ref avtomatik ochiladi (array keladi), script'da esa ref — ikkalasini qabul qilamiz.
 function toggleIn(target, v) {
-  const i = target.value.indexOf(v)
-  if (i >= 0) target.value.splice(i, 1)
-  else target.value.push(v)
+  const arr = Array.isArray(target) ? target : target.value
+  const i = arr.indexOf(v)
+  if (i >= 0) arr.splice(i, 1)
+  else {
+    arr.push(v)
+    // Avval jadvaldan olib tashlangan shu o'lcham/rangli variantlar qaytadi.
+    removed.value = removed.value.filter(k => !k.split('|').includes(v))
+  }
 }
 
 // O'lcham × rang kombinatsiyalari (rang yoki o'lchamdan biri bo'lmasa — faqat ikkinchisi).
