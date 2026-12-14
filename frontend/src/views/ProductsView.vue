@@ -932,6 +932,13 @@ async function refreshStoreCategory() {
   } catch { /* ruxsat yo'q — login'dagi qiymat qoladi */ }
 }
 function openModelCreate() { modelModal.value = { group: null } }
+// Kiyim mahsuloti: oziq-ovqat maydonlari (tarozi, PLU, markirovka) yashiriladi.
+const clothingForm = computed(() => isClothing.value || !!form.variantGroupId)
+function openModelFromForm() {
+  const g = { variantGroupId: form.variantGroupId, modelName: form.modelName }
+  closeModal()
+  modelModal.value = { group: g }
+}
 function openModelEdit(p) { modelModal.value = { group: { variantGroupId: p.variantGroupId, modelName: p.modelName } } }
 async function onModelSaved(msg) {
   modelModal.value = null
@@ -1322,6 +1329,11 @@ function printBarcode(product) {
             </div>
           </div>
 
+          <div v-if="editId && form.variantGroupId" class="alert" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
+            <span>Bu — model varianti. Rasmlar, tavsif va boshqa o'lcham/ranglar model oynasida.</span>
+            <button type="button" class="btn btn-sm btn-outline" @click="openModelFromForm">👕 Modelni ochish</button>
+          </div>
+
           <div class="pm-grid">
             <!-- ===== Chap ustun: asosiy ma'lumotlar ===== -->
             <section class="pm-col">
@@ -1394,7 +1406,7 @@ function printBarcode(product) {
                     </button>
                   </div>
                 </div>
-                <div class="field" style="flex:2; min-width:0; margin:0">
+                <div v-if="!clothingForm" class="field" style="flex:2; min-width:0; margin:0">
                   <label>PLU <span v-if="form.unit === 'Kilogram'" class="req-star">*</span></label>
                   <div style="display:flex; gap:6px">
                     <input
@@ -1419,7 +1431,7 @@ function printBarcode(product) {
                     </button>
                   </div>
                 </div>
-                <div class="field" style="flex:0 0 90px; margin:0">
+                <div v-if="!clothingForm" class="field" style="flex:0 0 90px; margin:0">
                   <label>Birlik</label>
                   <select v-model="form.unit" class="select" @change="onUnitChange">
                     <option value="Piece">Dona</option>
@@ -1429,7 +1441,7 @@ function printBarcode(product) {
               </div>
 
               <!-- Tarozi + Tara -->
-              <div class="pm-inline">
+              <div v-if="!clothingForm" class="pm-inline">
                 <div class="checkbox" style="margin:0">
                   <input id="weighed" v-model="form.isWeighed" type="checkbox" />
                   <label for="weighed" style="margin:0">Tarozida tortiladi</label>
@@ -1456,7 +1468,7 @@ function printBarcode(product) {
                     <span class="ios-slider"></span>
                   </label>
                 </div>
-                <div class="toggle-col">
+                <div v-if="!clothingForm || form.isMarked" class="toggle-col">
                   <span>Маркировка</span>
                   <label class="ios-toggle">
                     <input v-model="form.isMarked" type="checkbox" />
@@ -1526,7 +1538,7 @@ function printBarcode(product) {
                 </div>
               </template>
 
-              <div class="pm-title" style="margin-top:4px">Soliq va markirovka</div>
+              <div class="pm-title" style="margin-top:4px">{{ clothingForm ? 'Soliq' : 'Soliq va markirovka' }}</div>
 
               <div class="pm-row2">
                 <div class="field">
@@ -1546,7 +1558,7 @@ function printBarcode(product) {
                 <div class="muted" style="margin-top:4px">Taklif chekka yozilmaydi — tasnif.soliq.uz da tekshirib, qo'llang va saqlang.</div>
               </div>
 
-              <div class="pm-row2">
+              <div v-if="!clothingForm || form.packageCode || form.markingCode" class="pm-row2">
                 <div class="field">
                   <label>Qadoq kodi (Код на упаковке)</label>
                   <input v-model="form.packageCode" class="input" placeholder="Ixtiyoriy" />
